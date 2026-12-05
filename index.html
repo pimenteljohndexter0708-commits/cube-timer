@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cube timer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body data-view="timer">
+<header class="top">
+  <a class="brand" href="#timer" aria-label="Cube timer home">
+    <svg viewBox="0 0 30 30" width="28" height="28" aria-hidden="true">
+      <rect x="1" y="1" width="8.6" height="8.6" rx="2.2" fill="currentColor" opacity=".9"/><rect x="10.7" y="1" width="8.6" height="8.6" rx="2.2" fill="currentColor" opacity=".9"/><rect x="20.4" y="1" width="8.6" height="8.6" rx="2.2" fill="currentColor" opacity=".9"/>
+      <rect x="1" y="10.7" width="8.6" height="8.6" rx="2.2" fill="currentColor" opacity=".9"/><rect x="10.7" y="10.7" width="8.6" height="8.6" rx="2.2" fill="#3A8B96"/><rect x="20.4" y="10.7" width="8.6" height="8.6" rx="2.2" fill="currentColor" opacity=".9"/>
+      <rect x="1" y="20.4" width="8.6" height="8.6" rx="2.2" fill="currentColor" opacity=".9"/><rect x="10.7" y="20.4" width="8.6" height="8.6" rx="2.2" fill="currentColor" opacity=".9"/><rect x="20.4" y="20.4" width="8.6" height="8.6" rx="2.2" fill="currentColor" opacity=".9"/>
+    </svg>
+  </a>
+  <nav class="nav" aria-label="Main">
+    <a href="#timer" data-nav="timer">Timer</a>
+    <a href="#solver" data-nav="solver">Solver</a>
+    <a href="#stats" data-nav="stats">Statistics</a>
+    <a href="#history" data-nav="history">History</a>
+    <a href="#prefs" data-nav="prefs">Settings</a>
+  </nav>
+</header>
+
+<main>
+  <!-- TIMER -->
+  <section id="view-timer" class="view" aria-label="Timer">
+    <div class="scramble-bar">
+      <p class="scramble" id="scramble" aria-live="polite">Generating…</p>
+      <div class="scramble-tools">
+        <button class="icon-btn" id="btnScrPrev" title="Previous scramble" aria-label="Previous scramble"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg></button>
+        <button class="icon-btn" id="btnScrCopy" title="Copy scramble" aria-label="Copy scramble"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg></button>
+        <button class="icon-btn" id="btnScrNew" title="New scramble (N)" aria-label="New scramble"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></svg></button>
+      </div>
+      <div class="face-wrap">
+        <button class="face-preview" id="facePrev" aria-expanded="false" aria-controls="netPop" title="Show all six sides"><svg id="scrFace" viewBox="0 0 30 30" role="img" aria-label="Front face after the scramble"></svg></button>
+        <div class="net-pop" id="netPop" hidden>
+          <svg id="scrNet" viewBox="0 0 120 90" role="img" aria-label="All six sides after the scramble"></svg>
+          <p class="label">Green in front, white on top</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="stage" id="stage">
+      <div class="timer-wrap">
+        <p class="focus-note" id="focusNote" hidden>Click here once so the Spacebar works</p>
+        <div class="timer" id="timer" role="timer" aria-live="off">0.00</div>
+        <p class="hint" id="hint">Hold <kbd>Space</kbd> until the timer turns teal, then release to start</p>
+        <div class="controls">
+          <button class="btn ghost" id="btnReset" title="Reset timer (Esc)">Reset</button>
+          <button class="btn ghost" id="btnSolves" title="All solves (S)" aria-expanded="false" aria-controls="drawer">All solves</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="strip">
+      <div class="tile avg"><span class="label">Ao5</span><strong id="tAo5">–</strong><small id="tAo5b"></small></div>
+      <div class="tile avg"><span class="label">Ao12</span><strong id="tAo12">–</strong><small id="tAo12b"></small></div>
+      <div class="tile solves-win">
+        <div class="sw-head">
+          <span class="label">Solves <b id="tCount">0</b></span>
+          <span class="label">Best <b id="tPB">–</b></span>
+          <div class="sw-nav">
+            <button class="icon-btn sm" id="swPrev" aria-label="Newer solves" title="Newer"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></button>
+            <button class="icon-btn sm" id="swNext" aria-label="Older solves" title="Older"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button>
+          </div>
+        </div>
+        <ol class="sw-list" id="swList" aria-label="Recent solves, newest first"></ol>
+        <div class="pen" id="lastPen">
+          <span class="label" id="selLabel"></span>
+          <button class="chip" data-pen="0">OK</button><button class="chip" data-pen="2000">+2</button><button class="chip" data-pen="-1">DNF</button><button class="chip danger" data-del>Delete</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SOLVER -->
+  <section id="view-solver" class="view" aria-label="Solver" hidden>
+    <div class="solver">
+      <div class="cube-panel">
+        <div class="cube-fig" id="cubeFig">
+          <canvas id="cubeCanvas" aria-label="3D cube. Drag to rotate, click a sticker to paint it."></canvas>
+          <div class="cube-load" id="cubeLoad">Loading 3D view…</div>
+          <div class="cube-tools">
+            <button class="btn ghost sm" id="btnView">Reset view</button>
+          </div>
+        </div>
+        <p class="note">Drag to turn the cube around. Click or tap a sticker to paint it with the selected color. Hold your cube with <b>white on top</b> and <b>green in front</b>.</p>
+      </div>
+      <div class="side">
+        <div class="card">
+          <h2>1. Enter your cube</h2>
+          <div class="palette" id="palette" role="radiogroup" aria-label="Paint color"></div>
+          <svg class="net" id="netEdit" viewBox="0 0 240 180" role="img" aria-label="Editable cube net"></svg>
+          <div class="row wrap">
+            <button class="btn sm" id="btnBlank">Blank stickers</button>
+            <button class="btn sm" id="btnRandom">Random state</button>
+            <button class="btn sm" id="btnResetCube">Reset cube</button>
+          </div>
+          <form class="row" id="algForm">
+            <input id="algInput" class="input" placeholder="Apply moves, e.g. R U R' U'" autocomplete="off" spellcheck="false" aria-label="Moves to apply">
+            <button class="btn sm">Apply</button>
+          </form>
+          <p class="msg" id="solverMsg" role="status"></p>
+          <button class="btn primary wide" id="btnSolve" disabled>Preparing solver…</button>
+        </div>
+        <div class="card" id="solCard" hidden>
+          <div class="sol-head"><h2>2. Solution</h2><span class="muted" id="solMeta"></span></div>
+          <ol class="moves" id="moves"></ol>
+          <div class="row">
+            <button class="btn sm" id="btnFirst" title="Back to start">Start</button>
+            <button class="btn sm" id="btnPrev">Previous move</button>
+            <button class="btn primary sm" id="btnNext">Next move</button>
+            <button class="btn sm" id="btnPlay">Play</button>
+          </div>
+          <label class="speed">Speed <input type="range" id="speed" min="120" max="900" step="20" value="380" aria-label="Animation speed"></label>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- STATS -->
+  <section id="view-stats" class="view" aria-label="Statistics" hidden>
+    <div class="page-head stack-head"><h1>Statistics</h1><p class="muted" id="statsNote"></p></div>
+    <div id="statTiles"></div>
+    <section class="chart-card">
+      <div class="chart-head">
+        <h2>Progression</h2>
+        <div class="seg" id="rangeSeg" role="group" aria-label="Range">
+          <button data-range="50">Last 50</button><button data-range="100">Last 100</button><button data-range="0" class="on">All</button>
+        </div>
+      </div>
+      <div class="legend"><span><i class="sw s0"></i>Single</span><span><i class="sw s1"></i>Ao5</span><span><i class="sw s2"></i>Ao12</span></div>
+      <div class="fig" id="progFig"><svg id="progSvg"></svg><div class="tip" id="progTip" hidden></div></div>
+    </section>
+    <section class="chart-card">
+      <div class="chart-head"><h2>Time distribution</h2><span class="label">Solves per time range, DNFs left out</span></div>
+      <div class="fig short" id="histFig"><svg id="histSvg"></svg><div class="tip" id="histTip" hidden></div></div>
+    </section>
+  </section>
+
+  <!-- HISTORY -->
+  <section id="view-history" class="view" aria-label="History" hidden>
+    <div class="page-head"><h1>History</h1><p class="muted" id="histCount"></p></div>
+    <div class="toolbar">
+      <input class="input" id="search" type="search" placeholder="Search time, scramble or date" aria-label="Search solves">
+      <select class="input" id="filterPen" aria-label="Filter by result">
+        <option value="all">All results</option><option value="ok">No penalty</option><option value="p2">+2 only</option><option value="dnf">DNF only</option>
+      </select>
+      <select class="input" id="filterDate" aria-label="Filter by date">
+        <option value="all">Any date</option><option value="1">Today</option><option value="7">Last 7 days</option><option value="30">Last 30 days</option>
+      </select>
+      <span class="spacer"></span>
+      <button class="btn sm" id="btnExport">Export CSV</button>
+      <button class="btn ghost sm danger" id="btnClear">Clear all</button>
+    </div>
+    <div class="table-wrap">
+      <table class="hist stack" id="histTable">
+        <thead><tr><th class="num">#</th><th class="num">Time</th><th class="num">Ao5</th><th>At</th><th>Scramble</th><th>Penalty</th><th><span class="sr">Delete</span></th></tr></thead>
+        <tbody id="histBody"></tbody>
+      </table>
+    </div>
+    <p class="empty" id="histEmpty" hidden>No solves yet. Your first timed solve shows up here</p>
+    <button class="btn wide" id="btnMore" hidden>Show more</button>
+  </section>
+
+  <!-- SETTINGS -->
+  <section id="view-prefs" class="view" aria-label="Settings" hidden>
+    <div class="page-head"><h1>Settings</h1></div>
+    <div class="settings">
+      <div class="card">
+        <h2>Timer</h2>
+        <label class="set"><span>Hold time before ready<small>How long to hold Space or touch before the timer turns teal.</small></span>
+          <select class="input" id="setHold"><option value="0">None</option><option value="300">0.3 s</option><option value="550">0.55 s</option><option value="1000">1 s</option></select></label>
+        <label class="set"><span>WCA inspection<small>15 seconds to inspect. Starting after 15 s adds +2, after 17 s is a DNF.</small></span>
+          <select class="input" id="setInspect"><option value="0">Off</option><option value="1">On</option></select></label>
+        <label class="set"><span>Display while solving<small>Hiding the running time helps some people stay calm.</small></span>
+          <select class="input" id="setShow"><option value="full">Show time</option><option value="sec">Whole seconds</option><option value="hide">Show “solve”</option></select></label>
+      </div>
+      <div class="card">
+        <h2>Scrambles and stats</h2>
+        <label class="set"><span>Scramble type<small>Random state is what WCA competitions use. It needs the solver, which loads in a few seconds.</small></span>
+          <select class="input" id="setScr"><option value="move">Random moves (20)</option><option value="state">Random state (WCA)</option></select></label>
+        <label class="set"><span>Ao50 and Ao100 trimming<small>Ao5 and Ao12 always drop one best and one worst. For Ao50 and Ao100 the standard drops 3 and 5 from each end, so a couple of DNFs don’t sink the whole average.</small></span>
+          <select class="input" id="setTrim"><option value="pct">Drop 5% each side (standard)</option><option value="one">Drop only 1 best and 1 worst</option></select></label>
+        <label class="set"><span>Theme</span>
+          <select class="input" id="setTheme"><option value="dark">Dark</option><option value="light">Light</option></select></label>
+      </div>
+      <div class="card">
+        <h2>Your data</h2>
+        <p class="muted" id="storeStatus">Saved in this browser.</p>
+        <div class="row wrap">
+          <button class="btn sm" id="btnExport2">Export CSV</button>
+          <label class="btn sm file">Import CSV<input type="file" id="importFile" accept=".csv,text/csv"></label>
+          <button class="btn sm danger" id="btnClear2">Clear all records</button>
+        </div>
+        <p class="msg" id="importMsg" role="status"></p>
+      </div>
+      <div class="card">
+        <h2>Keyboard</h2>
+        <ul class="keys">
+          <li><kbd>Space</kbd> hold, release to start, press to stop</li>
+          <li><kbd>Esc</kbd> reset the timer without saving</li>
+          <li><kbd>N</kbd> new scramble</li>
+          <li><kbd>S</kbd> show or hide your solves</li>
+          <li><kbd>Alt</kbd> + <kbd>2</kbd> / <kbd>D</kbd> / <kbd>Z</kbd> toggle +2, toggle DNF, delete last solve</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+</main>
+
+<div class="drawer-scrim" id="drawerScrim" hidden></div>
+<aside class="drawer" id="drawer" tabindex="-1" aria-label="Recent solves" aria-hidden="true" inert>
+  <div class="drawer-head">
+    <div><h2>Solves</h2><p class="muted" id="drCount"></p></div>
+    <button class="btn ghost sm" id="drClose" aria-label="Close solves">Close</button>
+  </div>
+  <dl class="dr-sum" id="drSum"></dl>
+  <ol class="dr-list" id="drList"></ol>
+  <p class="empty" id="drEmpty" hidden>No solves yet</p>
+  <a class="btn wide" href="#history" id="drAll">Open full history</a>
+</aside>
+
+<div class="toast" id="toast" role="status" hidden><span id="toastText"></span><button class="btn ghost sm" id="toastAct" hidden>Undo</button></div>
+
+<div class="modal" id="modal" hidden>
+  <div class="dialog" role="alertdialog" aria-modal="true" aria-labelledby="modalTitle" aria-describedby="modalText">
+    <h2 id="modalTitle"></h2>
+    <p id="modalText"></p>
+    <textarea id="modalArea" class="input" rows="6" readonly hidden></textarea>
+    <div class="row end">
+      <button class="btn" id="modalCancel">Cancel</button>
+      <button class="btn danger" id="modalOk">Confirm</button>
+    </div>
+  </div>
+</div>
+
+<script src="js/cube-model.js"></script>
+<script src="js/stats.js"></script>
+<script src="js/solver-worker.js"></script>
+<script src="js/store.js"></script>
+<script src="js/charts.js"></script>
+<script src="js/app.js"></script>
+<script src="js/vendor/three.min.js"></script>
+<script src="js/cube3d.js"></script>
+</body>
+</html>
