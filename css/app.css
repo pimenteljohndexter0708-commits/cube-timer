@@ -372,3 +372,28 @@ body.running .face-wrap { opacity: 0; pointer-events: none; }
 .moves li.cur { background: var(--glass3); border-color: var(--ink2); }
 button, a, input, select { -webkit-tap-highlight-color: transparent; }
 .nav a.on::after { background: var(--ink2); }
+
+/* nav: roomier desktop links, underline only */
+.nav { gap: 24px; }
+.nav a { padding: 0 2px; }
+.nav a:hover, .nav a.on { background: none; box-shadow: none; }
+.nav a::after { left: 2px; right: 2px; }
+.nav-ic, .nav-s { display: none; }
+/* phones: bottom tab bar */
+@media (max-width: 600px) {
+  .top { -webkit-backdrop-filter: none; backdrop-filter: none; background: var(--bg); }
+  .nav { position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; margin: 0; gap: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); padding: 4px 4px env(safe-area-inset-bottom); background: color-mix(in srgb, var(--bg) 82%, transparent); -webkit-backdrop-filter: blur(20px) saturate(140%); backdrop-filter: blur(20px) saturate(140%); border-top: 1px solid var(--line); overflow: visible; }
+  .nav a { height: 56px; padding: 0; flex-direction: column; justify-content: center; gap: 4px; font-size: 11px; }
+  .nav-ic { display: block; }
+  .nav-l { display: none; }
+  .nav-s { display: block; }
+  .nav a::after { left: 50%; right: auto; width: 24px; margin-left: -12px; top: 0; bottom: auto; }
+  .nav a:hover::after { transform: scaleX(0); opacity: 0; }
+  .nav a.on::after { transform: scaleX(1); opacity: 1; }
+  .nav a:hover { color: var(--muted); }
+  .nav a.on { color: var(--ink); }
+  body { padding-bottom: calc(64px + env(safe-area-inset-bottom)); }
+  #view-timer:not([hidden]) { min-height: calc(100dvh - 52px - 68px - 64px - env(safe-area-inset-bottom)); }
+  .toast { bottom: calc(80px + env(safe-area-inset-bottom)); }
+  main { padding-bottom: 16px; }
+}

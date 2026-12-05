@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Cube timer</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -19,11 +19,11 @@
     </svg>
   </a>
   <nav class="nav" aria-label="Main">
-    <a href="#timer" data-nav="timer">Timer</a>
-    <a href="#solver" data-nav="solver">Solver</a>
-    <a href="#stats" data-nav="stats">Statistics</a>
-    <a href="#history" data-nav="history">History</a>
-    <a href="#prefs" data-nav="prefs">Settings</a>
+    <a href="#timer" data-nav="timer" aria-label="Timer"><svg class="nav-ic" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="10" x2="14" y1="2" y2="2"/><line x1="12" x2="15" y1="14" y2="11"/><circle cx="12" cy="14" r="8"/></svg><span class="nav-l">Timer</span><span class="nav-s" aria-hidden="true">Timer</span></a>
+    <a href="#solver" data-nav="solver" aria-label="Solver"><svg class="nav-ic" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg><span class="nav-l">Solver</span><span class="nav-s" aria-hidden="true">Solver</span></a>
+    <a href="#stats" data-nav="stats" aria-label="Statistics"><svg class="nav-ic" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v16a2 2 0 0 0 2 2h16"/><path d="m19 9-5 5-4-4-3 3"/></svg><span class="nav-l">Statistics</span><span class="nav-s" aria-hidden="true">Stats</span></a>
+    <a href="#history" data-nav="history" aria-label="History"><svg class="nav-ic" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/></svg><span class="nav-l">History</span><span class="nav-s" aria-hidden="true">History</span></a>
+    <a href="#prefs" data-nav="prefs" aria-label="Settings"><svg class="nav-ic" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg><span class="nav-l">Settings</span><span class="nav-s" aria-hidden="true">Settings</span></a>
   </nav>
 </header>
 
@@ -49,7 +49,7 @@
     <div class="stage" id="stage">
       <div class="timer-wrap">
         <p class="focus-note" id="focusNote" hidden>Click here once so the Spacebar works</p>
-        <div class="timer" id="timer" role="timer" aria-live="off">0.00</div>
+        <div class="timer" id="clock" role="timer" aria-live="off">0.00</div>
         <p class="hint" id="hint">Hold <kbd>Space</kbd> until the timer turns teal, then release to start</p>
         <div class="controls">
           <button class="btn ghost" id="btnReset" title="Reset timer (Esc)">Reset</button>

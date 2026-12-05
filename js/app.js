@@ -82,6 +82,7 @@
     if (view === 'stats') renderStats();
     if (view === 'history') renderHistory();
     if (view === 'solver' && window.Cube3D) window.Cube3D.show();
+    window.scrollTo(0, 0);
   }
   window.addEventListener('hashchange', route);
 
@@ -144,7 +145,7 @@
 
   // ---------- Timer ----------
   const T = { state: 'idle', t0: 0, hold: null, armInspect: false, inspectStart: 0, holdFrom: 'idle', justStopped: false, raf: 0, penalty: 0 };
-  const timerEl = $('timer');
+  const timerEl = $('clock');
   const now = e => { const p = performance.now(); return e && e.timeStamp > 0 && Math.abs(e.timeStamp - p) < 1000 ? e.timeStamp : p; };
   function setClass(c) { timerEl.className = 'timer' + (c ? ' ' + c : ''); }
   function setDisplay(ms) { timerEl.textContent = Stats.fmtCs(Math.floor(ms / 10)); }
