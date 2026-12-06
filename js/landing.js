@@ -11,7 +11,7 @@
   const DOT_COLOR_B = '#8ff2f6';        // teal highlight (mixed in per dot)
   const ROSE_A = '#e2707b';             // rose accent (the site's rose, lifted)
   const ROSE_B = '#ffa2ab';             // rose highlight
-  const ROSE_FACE = ['y', 1];           // the layer whose 9 cubies are rose, so a solved cube shows a rose top
+  const ROSE_PIECE = [0, 1, 0];         // the one rose cubie (top center); everything else is teal
   const DOTS_DESKTOP = 600;             // dots per cubie on desktop
   const DOTS_MOBILE = 300;              // dots per cubie on phones
   const DOT_SIZE = 4.4;                 // base dot size in px at the default camera distance
@@ -131,7 +131,7 @@
       const a = (1 - Math.sqrt(d2) / LINK_DIST) * LINK_OPACITY;
       linkPos.set([dustPos[i * 3], dustPos[i * 3 + 1], dustPos[i * 3 + 2], dustPos[j * 3], dustPos[j * 3 + 1], dustPos[j * 3 + 2]], k * 6);
       linkCol[k * 2] = linkCol[k * 2 + 1] = a;
-      linkHue[k * 2] = linkHue[k * 2 + 1] = (i + j) % 3 === 0 ? 1 : 0;   // every third line is rose
+      linkHue[k * 2] = linkHue[k * 2 + 1] = (i * 7 + j) % 11 === 0 ? 1 : 0;   // the odd line is rose
       k++;
     }
     links.geometry.setDrawRange(0, k * 2);
@@ -160,8 +160,8 @@
     const core = new T.BoxGeometry(CUBIE * 0.97, CUBIE * 0.97, CUBIE * 0.97);
     const coreMat = new T.MeshBasicMaterial({ color: 0x050a0b });
     for (let x = -1; x <= 1; x++) for (let y = -1; y <= 1; y++) for (let z = -1; z <= 1; z++) {
-      // the top layer's cubies glow rose: scattered while scrambled, a full rose top when solved
-      const c = new T.Points(geo, (ROSE_FACE[0] === 'y' ? y : ROSE_FACE[0] === 'x' ? x : z) === ROSE_FACE[1] ? roseMat : dotMat);
+      // all teal, with a single rose accent piece
+      const c = new T.Points(geo, x === ROSE_PIECE[0] && y === ROSE_PIECE[1] && z === ROSE_PIECE[2] ? roseMat : dotMat);
       c.add(new T.Mesh(core, coreMat));
       c.position.set(x * GAP, y * GAP, z * GAP);
       c.userData.grid = new T.Vector3(x, y, z);
@@ -184,7 +184,7 @@
     dg.setAttribute('aSize', new T.Float32BufferAttribute(s, 1));
     dg.setAttribute('aBright', new T.Float32BufferAttribute(b, 1));
     dg.setAttribute('aSeed', new T.Float32BufferAttribute(sd, 1));
-    dg.setAttribute('aRose', new T.Float32BufferAttribute(sd.map(v => v < 0.35 ? 1 : 0), 1));   // about a third of the dust is rose
+    dg.setAttribute('aRose', new T.Float32BufferAttribute(sd.map(v => v < 0.1 ? 1 : 0), 1));   // a few dust dots are rose
     dustMat = dotMaterial(DOT_SIZE * 1.1, reduce ? 0 : 1, false);
     dust = new T.Points(dg, dustMat);
     const maxLinks = n * 6;
@@ -397,7 +397,7 @@
     glow.material.uniforms.uA.value = GLOW_STRENGTH * (0.55 + 0.45 * br);
     const br2 = 1 - br;
     glow2.material.uniforms.uR.value = 0.2 + br2 * 0.14;
-    glow2.material.uniforms.uA.value = GLOW_STRENGTH * 0.7 * (0.4 + 0.6 * br2);
+    glow2.material.uniforms.uA.value = GLOW_STRENGTH * 0.3 * (0.4 + 0.6 * br2);
     dotMat.uniforms.uTime.value = roseMat.uniforms.uTime.value = dustMat.uniforms.uTime.value = time;
     renderer.render(scene, camera);
   }

@@ -469,3 +469,7 @@ body.site[data-view=home] .auth { margin-left: auto; }
 .auth-foot .auth-link { text-transform: none; letter-spacing: normal; }
 /* fade the cube's background animation out before the canvas edge, so it never shows a square border */
 .hero-cube canvas { -webkit-mask-image: radial-gradient(circle at 50% 50%, #000 52%, transparent 70%); mask-image: radial-gradient(circle at 50% 50%, #000 52%, transparent 70%); }
+/* full-page pulsing line network behind the landing page */
+.bg-net { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 0; pointer-events: none; }
+.home .hero { position: relative; z-index: 1; }
+body[data-view=home] .top { z-index: 20; }
