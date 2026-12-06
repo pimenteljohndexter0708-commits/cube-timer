@@ -1,45 +1,153 @@
-/* Landing page cube: a wireframe cube built from 4x4x4 smaller cubes, thin teal edges with a soft glow,
-   slowly turning. Click it (or Start timing) to open the timer.
-   Runs only on the public site while the home view is showing. */
+/* Landing page cube: a 3x3 drawn as a dense point cloud.
+   - 27 cubies, each one THREE.Points object (dense dotted faces, brighter dotted edges) around a dark core
+   - drag to rotate 1:1 (quaternions, no gimbal lock), inertia on release, slow auto-rotation after idling
+   - hover parallax, wheel / pinch zoom, a random face turn every few seconds, shader twinkle, drifting dust
+   Runs only on the public site while the home view is showing. A tap without dragging opens the timer. */
 (function () {
   'use strict';
+
+  // ---------- Settings ----------
+  const DOT_COLOR_A = '#4de3e8';        // main dot color
+  const DOT_COLOR_B = '#77ffff';        // highlight dot color (mixed in per dot)
+  const DOTS_DESKTOP = 600;             // dots per cubie on desktop
+  const DOTS_MOBILE = 300;              // dots per cubie on phones
+  const DOT_SIZE = 4.4;                 // base dot size in px at the default camera distance
+  const DUST_COUNT = 260;               // background dust dots (halved on phones)
+  const DRAG_SENSITIVITY = 0.0085;      // radians per pixel dragged
+  const INERTIA_DAMPING = 0.92;         // velocity kept per 60fps frame after release (lower stops sooner)
+  const AUTO_SPEED = 0.25;              // auto-rotation in radians per second
+  const AUTO_RESUME_MS = 2000;          // idle time before auto-rotation comes back
+  const PARALLAX = 0.18;                // max hover tilt in radians
+  const MOVE_INTERVAL = [2000, 3000];   // ms between automatic face turns
+  const MOVE_DURATION = 600;            // ms per face turn
+  const ZOOM_RANGE = [9.5, 15];         // camera distance limits
+  const CUBIE = 0.92, GAP = 1.06;       // cubie size and grid spacing (the difference is the visible gap)
+
   const host = document.getElementById('heroCube');
   if (!host || !window.SITE_MODE || !window.THREE) return;
   const T = window.THREE;
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const N = 4, STEP = 1, SIZE = 0.82, HALF = (N - 1) / 2;
+  const small = () => Math.min(window.innerWidth, window.innerHeight) < 700;
 
-  let renderer = null, scene, camera, cube, raf = 0, active = false, last = 0;
+  let renderer = null, scene, camera, tilt, spin, cubies = [], dust, dotMat, dustMat;
+  let raf = 0, active = false, last = 0, time = 0;
+  let camDist = 11, camTarget = 11;
 
+  // ---------- Dots ----------
+  const VERT = `
+    uniform float uTime, uSize, uPR, uTwinkle;
+    attribute float aSize, aBright, aSeed;
+    varying float vAlpha, vMix;
+    void main() {
+      vec4 mv = modelViewMatrix * vec4(position, 1.0);
+      float dist = -mv.z;
+      // depth fade: near dots brighter and larger, far dots dimmer and smaller
+      float fade = clamp(1.0 - (dist - 10.0) / 8.0, 0.3, 1.0);
+      float tw = 1.0 - uTwinkle * 0.35 * (0.5 + 0.5 * sin(uTime * (1.5 + aSeed * 2.5) + aSeed * 40.0));
+      vAlpha = aBright * fade * tw;
+      vMix = fract(aSeed * 7.13);
+      gl_PointSize = uSize * aSize * uPR * (12.0 / dist) * (0.75 + 0.25 * fade);
+      gl_Position = projectionMatrix * mv;
+    }`;
+  const FRAG = `
+    uniform vec3 uColorA, uColorB;
+    varying float vAlpha, vMix;
+    void main() {
+      float d = length(gl_PointCoord - 0.5);
+      if (d > 0.5) discard;
+      // bright round core with a soft glow falloff
+      float a = smoothstep(0.5, 0.0, d);
+      a = a * a * 0.85 + smoothstep(0.22, 0.0, d) * 0.6;
+      gl_FragColor = vec4(mix(uColorA, uColorB, vMix * 0.6), a * vAlpha);
+    }`;
+  function dotMaterial(size, twinkle) {
+    return new T.ShaderMaterial({
+      uniforms: {
+        uTime: { value: 0 }, uSize: { value: size }, uPR: { value: 1 }, uTwinkle: { value: twinkle },
+        uColorA: { value: new T.Color(DOT_COLOR_A) }, uColorB: { value: new T.Color(DOT_COLOR_B) }
+      },
+      vertexShader: VERT, fragmentShader: FRAG,
+      transparent: true, depthWrite: false, blending: T.AdditiveBlending
+    });
+  }
+
+  // Dot positions for one cubie: a dense grid on each face, extra-bright dense dots on the 12 edges
+  function cubieGeometry(total) {
+    const h = CUBIE / 2, pts = [], size = [], bright = [], seed = [];
+    const push = (x, y, z, s, b) => { pts.push(x, y, z); size.push(s); bright.push(b); seed.push(Math.random()); };
+    const edgeN = Math.max(6, Math.round(Math.sqrt(total) * 0.62));        // dots per edge
+    const faceBudget = total - edgeN * 12;
+    const g = Math.max(4, Math.floor(Math.sqrt(faceBudget / 6)));          // face grid size
+    const corners = [-h, h];
+    // edges
+    for (const a of corners) for (const b of corners) for (let i = 0; i < edgeN; i++) {
+      const t = -h + (i + 0.5) * (CUBIE / edgeN);
+      push(t, a, b, 1.2, 1.25); push(a, t, b, 1.2, 1.25); push(a, b, t, 1.2, 1.25);
+    }
+    // faces (inset so face dots don't pile onto the edges)
+    const inset = CUBIE * 0.06, span = CUBIE - 2 * inset;
+    for (const s of corners) for (let i = 0; i < g; i++) for (let j = 0; j < g; j++) {
+      const u = -h + inset + (i + 0.5) * (span / g) + (Math.random() - .5) * 0.01;
+      const v = -h + inset + (j + 0.5) * (span / g) + (Math.random() - .5) * 0.01;
+      const sz = 1.15 + Math.random() * 0.35;
+      push(s, u, v, sz, 0.8); push(u, s, v, sz, 0.8); push(u, v, s, sz, 0.8);
+    }
+    // top up to the requested count with scattered face dots
+    while (size.length < total) {
+      const ax = Math.floor(Math.random() * 3), s = corners[Math.random() < .5 ? 0 : 1];
+      const p = [(Math.random() - .5) * span, (Math.random() - .5) * span, (Math.random() - .5) * span]; p[ax] = s;
+      push(p[0], p[1], p[2], 0.6 + Math.random() * 0.3, 0.55);
+    }
+    const geo = new T.BufferGeometry();
+    geo.setAttribute('position', new T.Float32BufferAttribute(pts, 3));
+    geo.setAttribute('aSize', new T.Float32BufferAttribute(size, 1));
+    geo.setAttribute('aBright', new T.Float32BufferAttribute(bright, 1));
+    geo.setAttribute('aSeed', new T.Float32BufferAttribute(seed, 1));
+    return geo;
+  }
+
+  // ---------- Scene ----------
   function build() {
     renderer = new T.WebGLRenderer({ antialias: true, alpha: true });
     renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
     host.appendChild(renderer.domElement);
     scene = new T.Scene();
-    camera = new T.PerspectiveCamera(28, 1, 0.1, 200);
+    camera = new T.PerspectiveCamera(32, 1, 0.1, 100);
 
-    cube = new T.Group();
-    cube.rotation.set(0.6, -0.78, 0);
-    scene.add(cube);
+    tilt = new T.Group();          // hover parallax
+    spin = new T.Group();          // user and auto rotation (quaternion)
+    tilt.add(spin); scene.add(tilt);
+    spin.quaternion.setFromEuler(new T.Euler(0.5, -0.7, 0));
 
-    // Small cubes: a near-black fill hides the edges behind them, so only the front lines show
-    const box = new T.BoxGeometry(SIZE, SIZE, SIZE);
-    const edges = new T.EdgesGeometry(box);
-    const fill = new T.MeshBasicMaterial({ color: 0x0c1213, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 });
-    const line = new T.LineBasicMaterial({ color: 0x5fc4d0, transparent: true, opacity: 0.9 });
-    const glow = new T.LineBasicMaterial({ color: 0x3A8B96, transparent: true, opacity: 0.22, blending: T.AdditiveBlending, depthWrite: false });
-    for (let x = 0; x < N; x++) for (let y = 0; y < N; y++) for (let z = 0; z < N; z++) {
-      if (x && y && z && x < N - 1 && y < N - 1 && z < N - 1) continue;
-      const g = new T.Group();
-      g.position.set((x - HALF) * STEP, (y - HALF) * STEP, (z - HALF) * STEP);
-      g.add(new T.Mesh(box, fill));
-      g.add(new T.LineSegments(edges, line));
-      for (const k of [1.035, 1.07]) { const h = new T.LineSegments(edges, glow); h.scale.setScalar(k); g.add(h); }
-      cube.add(g);
+    dotMat = dotMaterial(DOT_SIZE, reduce ? 0 : 1);
+    const geo = cubieGeometry(small() ? DOTS_MOBILE : DOTS_DESKTOP);
+    // dark core: writes depth so dots behind it are hidden and the cube reads as solid
+    const core = new T.BoxGeometry(CUBIE * 0.97, CUBIE * 0.97, CUBIE * 0.97);
+    const coreMat = new T.MeshBasicMaterial({ color: 0x050a0b });
+    for (let x = -1; x <= 1; x++) for (let y = -1; y <= 1; y++) for (let z = -1; z <= 1; z++) {
+      const c = new T.Points(geo, dotMat);
+      c.add(new T.Mesh(core, coreMat));
+      c.position.set(x * GAP, y * GAP, z * GAP);
+      c.userData.grid = new T.Vector3(x, y, z);
+      spin.add(c); cubies.push(c);
     }
-    // Outer frame around the whole cube, a touch brighter
-    const outer = new T.LineSegments(new T.EdgesGeometry(new T.BoxGeometry(N * STEP + 0.3, N * STEP + 0.3, N * STEP + 0.3)), new T.LineBasicMaterial({ color: 0xF0F2F0, transparent: true, opacity: 0.35 }));
-    cube.add(outer);
+
+    // dust: faint dots drifting behind and around the cube
+    const n = small() ? DUST_COUNT / 2 : DUST_COUNT, p = [], s = [], b = [], sd = [];
+    for (let i = 0; i < n; i++) {
+      p.push((Math.random() - .5) * 26, (Math.random() - .5) * 16, -6 - Math.random() * 10);
+      s.push(0.5 + Math.random() * 0.7); b.push(0.18 + Math.random() * 0.3); sd.push(Math.random());
+    }
+    const dg = new T.BufferGeometry();
+    dg.setAttribute('position', new T.Float32BufferAttribute(p, 3));
+    dg.setAttribute('aSize', new T.Float32BufferAttribute(s, 1));
+    dg.setAttribute('aBright', new T.Float32BufferAttribute(b, 1));
+    dg.setAttribute('aSeed', new T.Float32BufferAttribute(sd, 1));
+    dustMat = dotMaterial(DOT_SIZE * 1.1, reduce ? 0 : 1);
+    dust = new T.Points(dg, dustMat);
+    scene.add(dust);
+
+    bindInput();
     window.addEventListener('resize', size);
     size();
   }
@@ -47,24 +155,138 @@
   function size() {
     if (!renderer) return;
     const w = host.clientWidth || 1, h = host.clientHeight || 1;
+    renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
-    camera.position.set(0, 0, 17 * (w / h < 1 ? 1 / (w / h) : 1));
     camera.updateProjectionMatrix();
+    dotMat.uniforms.uPR.value = dustMat.uniforms.uPR.value = renderer.getPixelRatio() * Math.min(1.4, Math.max(0.7, h / 560));
   }
 
+  // ---------- Input ----------
+  const vel = new T.Vector2();             // angular velocity (rad per 60fps frame) around screen Y (x) and X (y)
+  const pointers = new Map();
+  let dragging = false, moved = 0, lastInput = -1e9, pinch0 = 0, pinchDist0 = 0;
+  const hover = new T.Vector2(), hoverNow = new T.Vector2(), ZERO = new T.Vector2();
+  const qTmp = new T.Quaternion(), AX_X = new T.Vector3(1, 0, 0), AX_Y = new T.Vector3(0, 1, 0);
+
+  // rotate around the screen's axes: premultiply so the axes stay fixed to the viewer
+  function rotateBy(dx, dy) {
+    if (dx) { qTmp.setFromAxisAngle(AX_Y, dx); spin.quaternion.premultiply(qTmp); }
+    if (dy) { qTmp.setFromAxisAngle(AX_X, dy); spin.quaternion.premultiply(qTmp); }
+    spin.quaternion.normalize();
+  }
+  const clampZoom = d => Math.min(ZOOM_RANGE[1], Math.max(ZOOM_RANGE[0], d));
+
+  function bindInput() {
+    const el = host;
+    el.addEventListener('pointerdown', e => {
+      el.setPointerCapture(e.pointerId);
+      pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (pointers.size === 2) { const [a, b] = [...pointers.values()]; pinchDist0 = Math.hypot(a.x - b.x, a.y - b.y); pinch0 = camTarget; }
+      dragging = true; moved = pointers.size > 1 ? 99 : 0; vel.set(0, 0); lastInput = performance.now();
+      el.classList.add('grabbing');
+    });
+    el.addEventListener('pointermove', e => {
+      const r = el.getBoundingClientRect();
+      hover.set(((e.clientX - r.left) / r.width - .5) * 2, ((e.clientY - r.top) / r.height - .5) * 2);
+      const p = pointers.get(e.pointerId);
+      if (!p) return;
+      const dx = e.clientX - p.x, dy = e.clientY - p.y;
+      p.x = e.clientX; p.y = e.clientY;
+      if (pointers.size === 2) {
+        const [a, b] = [...pointers.values()];
+        if (pinchDist0) camTarget = clampZoom(pinch0 * pinchDist0 / Math.max(1, Math.hypot(a.x - b.x, a.y - b.y)));
+        return;
+      }
+      moved += Math.abs(dx) + Math.abs(dy);
+      rotateBy(dx * DRAG_SENSITIVITY, dy * DRAG_SENSITIVITY);
+      vel.set(dx * DRAG_SENSITIVITY, dy * DRAG_SENSITIVITY);
+      lastInput = performance.now();
+    });
+    const up = e => {
+      if (!pointers.has(e.pointerId)) return;
+      pointers.delete(e.pointerId);
+      if (pointers.size) { pinchDist0 = 0; return; }
+      dragging = false; lastInput = performance.now();
+      el.classList.remove('grabbing');
+      // a tap (no real drag) opens the timer
+      if (e.type === 'pointerup' && moved < 6) location.hash = '#timer';
+    };
+    el.addEventListener('pointerup', up);
+    el.addEventListener('pointercancel', up);
+    el.addEventListener('pointerleave', () => { if (!dragging) hover.set(0, 0); });
+    el.addEventListener('wheel', e => { e.preventDefault(); camTarget = clampZoom(camTarget + Math.sign(e.deltaY) * 0.6); }, { passive: false });
+    el.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); location.hash = '#timer'; } });
+    el.addEventListener('click', e => e.preventDefault());
+  }
+
+  // ---------- Face turns ----------
+  const FACES = [['x', 1], ['x', -1], ['y', 1], ['y', -1], ['z', 1], ['z', -1]];   // R L U D F B
+  let turn = null, nextMove = MOVE_INTERVAL[0];
+  const ease = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;      // easeInOutCubic
+
+  function startTurn() {
+    const [ax, layer] = FACES[Math.floor(Math.random() * 6)];
+    const pivot = new T.Object3D(); spin.add(pivot);
+    const members = cubies.filter(c => c.userData.grid[ax] === layer);   // always the 9 cubies of that face
+    for (const m of members) pivot.attach(m);
+    turn = { pivot, members, ax, angle: (Math.random() < .5 ? 1 : -1) * Math.PI / 2, t: 0 };
+  }
+  // round a rotation to the nearest quarter turn so errors never build up
+  const RQ = Math.PI / 2, eTmp = new T.Euler();
+  function snapQuat(q) {
+    eTmp.setFromQuaternion(q);
+    eTmp.set(Math.round(eTmp.x / RQ) * RQ, Math.round(eTmp.y / RQ) * RQ, Math.round(eTmp.z / RQ) * RQ);
+    q.setFromEuler(eTmp);
+  }
+  function endTurn() {
+    turn.pivot.rotation[turn.ax] = turn.angle;
+    turn.pivot.updateMatrixWorld(true);
+    for (const m of turn.members) {
+      spin.attach(m);
+      const g = m.userData.grid.set(Math.round(m.position.x / GAP), Math.round(m.position.y / GAP), Math.round(m.position.z / GAP));
+      m.position.copy(g).multiplyScalar(GAP);
+      snapQuat(m.quaternion);
+    }
+    spin.remove(turn.pivot);
+    turn = null;
+  }
+
+  // ---------- Loop ----------
   function frame(now) {
     raf = active ? requestAnimationFrame(frame) : 0;
     const dt = Math.min(0.05, (now - (last || now)) / 1000); last = now;
+    time += dt;
+    const k = dt * 60;   // frames elapsed at 60fps, for frame-rate independent inertia
+
+    if (!dragging) {
+      // inertia, then ease back into the slow auto-rotation once idle
+      if (vel.lengthSq() > 1e-8) { rotateBy(vel.x * k, vel.y * k); vel.multiplyScalar(Math.pow(INERTIA_DAMPING, k)); }
+      if (!reduce && now - lastInput > AUTO_RESUME_MS) rotateBy(AUTO_SPEED * dt * Math.min(1, (now - lastInput - AUTO_RESUME_MS) / 1500), 0);
+      hoverNow.lerp(hover, Math.min(1, dt * 4));       // hover parallax toward the pointer
+    } else hoverNow.lerp(ZERO, Math.min(1, dt * 6));
+    tilt.rotation.set(hoverNow.y * PARALLAX, hoverNow.x * PARALLAX, 0);
+
+    // zoom (pulled back a little on tall, narrow screens so the cube fits)
+    camDist += (camTarget - camDist) * Math.min(1, dt * 8);
+    camera.position.set(0, 0, camDist * (camera.aspect < 1 ? 0.8 / Math.max(0.6, camera.aspect) : 1));
+
     if (!reduce) {
-      cube.rotation.y += dt * 0.22;
-      cube.rotation.x = 0.6 + Math.sin(now / 5000) * 0.08;
+      // face turns, paused while dragging (a turn already under way finishes)
+      if (turn) {
+        turn.t += dt * 1000 / MOVE_DURATION;
+        turn.pivot.rotation[turn.ax] = turn.angle * ease(Math.min(1, turn.t));
+        if (turn.t >= 1) { endTurn(); nextMove = MOVE_INTERVAL[0] + Math.random() * (MOVE_INTERVAL[1] - MOVE_INTERVAL[0]); }
+      } else if (!dragging && (nextMove -= dt * 1000) <= 0) startTurn();
+      // dust drift
+      dust.position.set(Math.sin(time * 0.05) * 0.6, Math.cos(time * 0.04) * 0.4, 0);
+      dust.rotation.z = time * 0.006;
     }
+    dotMat.uniforms.uTime.value = dustMat.uniforms.uTime.value = time;
     renderer.render(scene, camera);
   }
 
-  host.addEventListener('click', () => { location.hash = '#timer'; });
-
+  // ---------- Run only while visible ----------
   function setActive(on) {
     on = on && !document.hidden;
     if (on && !renderer) { try { build(); } catch (e) { host.classList.add('no-gl'); return; } }

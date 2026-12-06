@@ -460,3 +460,6 @@ body.site[data-view=home] .auth { margin-left: auto; }
   .auth-dialog { padding: 24px 20px; }
   .auth-out .btn.sm { height: 32px; }
 }
+/* point-cloud cube: drag to rotate; only touches that start on the cube block page scroll */
+.hero-cube { cursor: grab; touch-action: none; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
+.hero-cube.grabbing { cursor: grabbing; }
