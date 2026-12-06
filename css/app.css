@@ -495,3 +495,21 @@ body.site[data-view=home] main { padding-top: 80px; }
   body.site[data-view=home] .top { top: 8px; left: 8px; right: 8px; height: 52px; padding: 0 8px 0 12px; }
   body.site[data-view=home] main { padding-top: 68px; }
 }
+
+/* phones: the timer page ends in two quiet text lines instead of boxes */
+.mob-stats { display: none; }
+@media (max-width: 600px) {
+  #view-timer .strip { display: none; }
+  .mob-stats { display: grid; gap: 8px; justify-items: center; padding: 8px 0 4px; text-align: center; font-size: 13px; color: var(--muted); }
+  .mob-stats p { margin: 0; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: center; }
+  .mob-stats b { color: var(--ink); font-weight: 400; }
+  .mob-stats i { font-style: normal; color: var(--line2); }
+  .ms-last { font-size: 15px; }
+  .ms-last b { font-weight: 700; }
+  .ms-pen { display: inline-flex; gap: 4px; }
+  .ms-pen[hidden] { display: none; }
+  .ms-pen button { appearance: none; border: 1px solid var(--line); background: transparent; color: var(--muted); font: 400 12px/1 "Space Mono", ui-monospace, monospace; height: 28px; padding: 0 10px; border-radius: 8px; cursor: pointer; }
+  .ms-pen button.on { color: var(--ink); border-color: var(--ink2); background: var(--glass3); }
+  .ms-pen button[data-del] { color: var(--danger); }
+  body.running .mob-stats { opacity: 0; pointer-events: none; }
+}

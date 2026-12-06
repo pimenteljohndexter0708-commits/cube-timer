@@ -355,7 +355,21 @@
     $('tAo5b').textContent = sum.ao[5].best !== null ? 'Best ' + fmtTime(sum.ao[5].best, true) : 'After 5 solves';
     $('tAo12b').textContent = sum.ao[12].best !== null ? 'Best ' + fmtTime(sum.ao[12].best, true) : 'After 12 solves';
     $('tCount').textContent = sum.count;
+    // phone text line: last solve with quick penalty buttons, then the averages
+    $('msLastT').textContent = newest ? fmtSolve(newest) : '–';
+    $('msPen').hidden = !newest;
+    if (newest) $('msPen').querySelectorAll('[data-pen]').forEach(b => b.classList.toggle('on', +b.dataset.pen === newest.p));
+    $('msAo5').textContent = fmtTime(sum.ao[5].current, true);
+    $('msAo12').textContent = fmtTime(sum.ao[12].current, true);
+    $('msBest').textContent = fmtTime(sum.best);
   }
+  $('msPen').addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b || !lastId) return;
+    b.blur();
+    if (b.hasAttribute('data-del')) { deleteSolve(lastId); selId = null; return; }
+    const r = Store.get(lastId); if (!r) return;
+    setPenalty(lastId, r.p === +b.dataset.pen ? 0 : +b.dataset.pen);   // tap again to undo
+  });
 
   // ---------- Solves panel on the timer page ----------
   const drawer = $('drawer');
