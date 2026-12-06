@@ -46,21 +46,9 @@
   <!-- HOME (public site only) -->
   <section id="view-home" class="view home" aria-label="Home" hidden>
     <div class="hero">
-      <div class="hero-text">
-        <h1>Time your solves.<br>Solve any scramble</h1>
-        <p class="lede">A 3x3 timer with WCA averages, a two-phase solver, and stats that show you getting faster</p>
-        <div class="hero-actions">
-          <a class="btn primary" href="#timer">Start timing</a>
-          <a class="btn ghost" href="#solver">Solve a cube</a>
-        </div>
-      </div>
-      <div class="hero-cube" id="heroCube" aria-hidden="true"></div>
+      <button class="hero-cube" id="heroCube" type="button" aria-label="Open the timer"></button>
+      <a class="btn enter" id="btnEnter" href="#timer">Start timing</a>
     </div>
-    <ul class="features">
-      <li><a href="#timer"><strong>Timer</strong><span>Hold Space, let go, solve. Ao5, Ao12, Ao50 and Ao100 update as you go</span></a></li>
-      <li><a href="#solver"><strong>Solver</strong><span>Paint your cube&rsquo;s colors and step through a short solution in 3D</span></a></li>
-      <li><a href="#stats"><strong>Statistics</strong><span>Personal bests, progression charts, and every solve grouped by day</span></a></li>
-    </ul>
   </section>
 
   <!-- TIMER -->

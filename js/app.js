@@ -77,9 +77,17 @@
   const VIEWS = ['timer', 'solver', 'stats', 'history', 'prefs'].concat(SITE ? ['home'] : []);
   document.querySelector('.brand').setAttribute('href', '#' + HOME);
   let view = HOME;
+  // Opening the public site always starts on the landing page
+  if (SITE && location.hash !== '#home') history.replaceState(null, '', '#home');
   function route() {
     const h = location.hash.replace('#', '');
     view = VIEWS.includes(h) ? h : HOME;
+    // On the public site the tools need an account: send signed-out visitors to the landing page and ask them to log in
+    if (SITE && view !== 'home' && window.Auth && window.Auth.gated() && !window.Auth.signedIn()) {
+      history.replaceState(null, '', '#home');
+      view = 'home';
+      window.Auth.ask(h);
+    }
     if (T.state !== 'idle' && view !== 'timer') resetTimer();
     if (view !== 'timer' && typeof setDrawer === 'function') setDrawer(false);
     for (const v of VIEWS) $('view-' + v).hidden = v !== view;

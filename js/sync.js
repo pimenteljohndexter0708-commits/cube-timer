@@ -13,9 +13,16 @@
   const dlg = $('authModal'), form = $('authForm'), err = $('authErr');
   const HINT = 'facelet.fb.signedin';
   const toast = (...a) => window.UI && window.UI.toast(...a);
-  let fb = null, auth = null, db = null, user = null, busy = false, mode = 'login', lastFocus = null;
+  let fb = null, auth = null, db = null, user = null, busy = false, mode = 'login', lastFocus = null, pending = null;
 
   wrap.hidden = false;
+
+  // Used by the router: with accounts switched on, the tools are for signed-in people only
+  window.Auth = {
+    gated: () => ready,
+    signedIn: () => !!user,
+    ask(target) { pending = target || 'timer'; openDialog('login', 'Log in to use the timer, solver and stats'); }
+  };
 
   function loadSdk() {
     if (window.FB) return Promise.resolve(window.FB);
@@ -59,8 +66,9 @@
     user = u;
     try { u ? localStorage.setItem(HINT, '1') : localStorage.removeItem(HINT); } catch (e) {}
     render();
-    if (!u) { Store.disconnectRemote(); return; }
+    if (!u) { Store.disconnectRemote(); pending = null; if (location.hash !== '#home') location.hash = '#home'; return; }
     closeDialog();
+    if (pending) { const to = pending; pending = null; location.hash = '#' + to; }
     const col = fb.collection(db, 'users', u.uid, 'days');
     const ok = await Store.connectRemote({
       label: 'your account',
@@ -103,15 +111,17 @@
     $('authSwitch').textContent = up ? 'Log in' : 'Sign up';
     err.textContent = ''; err.className = 'auth-err';
   }
-  function openDialog(m) {
+  function openDialog(m, sub) {
     lastFocus = document.activeElement;
     setMode(m);
+    if (sub) $('authSub').textContent = sub;
     dlg.hidden = false;
     setTimeout(() => (m === 'signup' ? $('authName') : $('authEmail')).focus(), 0);
     if (ready) loadSdk().catch(() => {});
   }
   function closeDialog() {
     if (dlg.hidden) return;
+    if (!user) pending = null;
     dlg.hidden = true;
     if (lastFocus && lastFocus.focus) try { lastFocus.focus({ preventScroll: true }); } catch (e) {}
   }
