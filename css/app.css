@@ -473,3 +473,25 @@ body.site[data-view=home] .auth { margin-left: auto; }
 .bg-net { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 0; pointer-events: none; }
 .home .hero { position: relative; z-index: 1; }
 body[data-view=home] .top { z-index: 20; }
+
+/* floating top bar on the landing page: a rounded glass bar lifted off the top and sides */
+body.site[data-view=home] .top {
+  position: fixed; top: 12px; left: 12px; right: 12px; height: 56px; padding: 0 12px 0 16px;
+  border: 1px solid var(--line2); border-radius: 16px;
+  background: color-mix(in srgb, var(--bg) 55%, transparent);
+  -webkit-backdrop-filter: blur(18px) saturate(140%); backdrop-filter: blur(18px) saturate(140%);
+  box-shadow: 0 8px 32px rgba(0, 0, 0, .35);
+}
+body.site[data-view=home] main { padding-top: 80px; }
+@media (min-width: 1100px) { body.site[data-view=home] .top { left: 24px; right: 24px; top: 16px; } }
+
+/* phones: the bottom tab bar floats too, lifted off the bottom edge */
+@media (max-width: 600px) {
+  .nav { left: 12px; right: 12px; bottom: calc(12px + env(safe-area-inset-bottom)); padding: 4px; border: 1px solid var(--line2); border-radius: 16px; box-shadow: 0 8px 32px rgba(0, 0, 0, .35); }
+  .nav a { height: 52px; }
+  body { padding-bottom: calc(88px + env(safe-area-inset-bottom)); }
+  #view-timer:not([hidden]) { min-height: calc(100dvh - 52px - 68px - 88px - env(safe-area-inset-bottom)); }
+  .toast { bottom: calc(96px + env(safe-area-inset-bottom)); }
+  body.site[data-view=home] .top { top: 8px; left: 8px; right: 8px; height: 52px; padding: 0 8px 0 12px; }
+  body.site[data-view=home] main { padding-top: 68px; }
+}
