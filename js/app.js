@@ -69,11 +69,17 @@
   const modalOpen = () => !$('modal').hidden;
 
   // ---------- Routing ----------
-  const VIEWS = ['timer', 'solver', 'stats', 'history', 'prefs'];
-  let view = 'timer';
+  // The public site (top-level page) gets a landing page; the Claude artifact (in a frame) opens on the timer
+  const SITE = (() => { try { return window.self === window.top; } catch (e) { return false; } })();
+  window.SITE_MODE = SITE;
+  document.body.classList.toggle('site', SITE);
+  const HOME = SITE ? 'home' : 'timer';
+  const VIEWS = ['timer', 'solver', 'stats', 'history', 'prefs'].concat(SITE ? ['home'] : []);
+  document.querySelector('.brand').setAttribute('href', '#' + HOME);
+  let view = HOME;
   function route() {
     const h = location.hash.replace('#', '');
-    view = VIEWS.includes(h) ? h : 'timer';
+    view = VIEWS.includes(h) ? h : HOME;
     if (T.state !== 'idle' && view !== 'timer') resetTimer();
     if (view !== 'timer' && typeof setDrawer === 'function') setDrawer(false);
     for (const v of VIEWS) $('view-' + v).hidden = v !== view;
@@ -83,6 +89,7 @@
     if (view === 'history') renderHistory();
     if (view === 'solver' && window.Cube3D) window.Cube3D.show();
     window.scrollTo(0, 0);
+    window.dispatchEvent(new CustomEvent('viewchange', { detail: view }));
   }
   window.addEventListener('hashchange', route);
 

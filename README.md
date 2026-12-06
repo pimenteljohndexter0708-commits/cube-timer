@@ -6,13 +6,14 @@ A 3x3 cube timer and solver that runs entirely in the browser.
 - Scrambles with a cube preview, solve history with +2, DNF and delete
 - WCA-style Ao5, Ao12, Ao50 and Ao100, personal bests and charts
 - Solver: enter a cube's colors and step through a two-phase solution in 3D
+- Landing page with a turning 3x3 on the public site
 - Solves are saved in the browser and survive restarts; export and import as CSV
 
 Plain HTML, CSS and JavaScript with no build step. Open `index.html` through any static server.
 
 ## Google sign-in and sync
 
-On the public site, people can sign in with Google so their solves sync across devices through Firebase (free Spark plan). Put the web app config in `js/firebase-config.js`; with `null` there the Sign in button stays hidden. Inside a Claude artifact the page uses the Claude account backup instead.
+On the public site, people can log in or sign up (Google, or email and password) so their solves sync across devices through Firebase (free Spark plan). Put the web app config in `js/firebase-config.js`; with `null` there the Sign in button stays hidden. Inside a Claude artifact the page uses the Claude account backup instead.
 
 Firestore security rules, so each person can only read and write their own solves:
 

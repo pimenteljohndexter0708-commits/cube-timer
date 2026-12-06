@@ -26,10 +26,13 @@
     <a href="#prefs" data-nav="prefs" aria-label="Settings"><svg class="nav-ic" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg><span class="nav-l">Settings</span><span class="nav-s" aria-hidden="true">Settings</span></a>
   </nav>
   <div class="auth" id="auth" hidden>
-    <button class="auth-btn" id="btnAuth" type="button" aria-haspopup="true" aria-expanded="false">
-      <svg class="g-ic" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M21.35 11.1H12v3.2h5.35c-.23 1.4-1.66 4.1-5.35 4.1-3.22 0-5.85-2.67-5.85-5.95S8.78 6.5 12 6.5c1.83 0 3.06.78 3.76 1.45l2.57-2.47C16.68 3.94 14.55 3 12 3 7.03 3 3 7.03 3 12s4.03 9 9 9c5.2 0 8.64-3.65 8.64-8.8 0-.6-.07-1.05-.29-1.1z"/></svg>
+    <div class="auth-out" id="authOut">
+      <button class="auth-link" id="btnLogin" type="button">Log in</button>
+      <button class="btn sm" id="btnSignup" type="button">Sign up</button>
+    </div>
+    <button class="auth-btn" id="btnAuth" type="button" aria-haspopup="true" aria-expanded="false" hidden>
       <img class="avatar" id="authAvatar" alt="" width="24" height="24" referrerpolicy="no-referrer" hidden>
-      <span id="authLabel">Sign in</span>
+      <span id="authLabel"></span>
     </button>
     <div class="auth-pop" id="authPop" hidden>
       <p class="auth-who" id="authWho"></p>
@@ -40,6 +43,26 @@
 </header>
 
 <main>
+  <!-- HOME (public site only) -->
+  <section id="view-home" class="view home" aria-label="Home" hidden>
+    <div class="hero">
+      <div class="hero-text">
+        <h1>Time your solves.<br>Solve any scramble</h1>
+        <p class="lede">A 3x3 timer with WCA averages, a two-phase solver, and stats that show you getting faster</p>
+        <div class="hero-actions">
+          <a class="btn primary" href="#timer">Start timing</a>
+          <a class="btn ghost" href="#solver">Solve a cube</a>
+        </div>
+      </div>
+      <div class="hero-cube" id="heroCube" aria-hidden="true"></div>
+    </div>
+    <ul class="features">
+      <li><a href="#timer"><strong>Timer</strong><span>Hold Space, let go, solve. Ao5, Ao12, Ao50 and Ao100 update as you go</span></a></li>
+      <li><a href="#solver"><strong>Solver</strong><span>Paint your cube&rsquo;s colors and step through a short solution in 3D</span></a></li>
+      <li><a href="#stats"><strong>Statistics</strong><span>Personal bests, progression charts, and every solve grouped by day</span></a></li>
+    </ul>
+  </section>
+
   <!-- TIMER -->
   <section id="view-timer" class="view" aria-label="Timer">
     <div class="scramble-bar">
@@ -253,6 +276,28 @@
   </div>
 </div>
 
+<div class="modal" id="authModal" hidden>
+  <form class="dialog auth-dialog" id="authForm" role="dialog" aria-modal="true" aria-labelledby="authTitle" novalidate>
+    <h2 id="authTitle">Log in</h2>
+    <p class="auth-sub" id="authSub">Sync your solves across devices</p>
+    <button class="btn google" id="btnGoogle" type="button">
+      <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="#4285F4" d="M23.5 12.27c0-.85-.08-1.67-.22-2.45H12v4.64h6.45a5.5 5.5 0 0 1-2.39 3.62v3h3.87c2.26-2.09 3.57-5.17 3.57-8.81z"/><path fill="#34A853" d="M12 24c3.24 0 5.96-1.07 7.95-2.9l-3.87-3.01c-1.08.72-2.45 1.15-4.08 1.15-3.13 0-5.79-2.11-6.74-4.96H1.27v3.11A12 12 0 0 0 12 24z"/><path fill="#FBBC05" d="M5.26 14.28A7.2 7.2 0 0 1 4.88 12c0-.79.14-1.56.38-2.28V6.61H1.27a12 12 0 0 0 0 10.78l3.99-3.11z"/><path fill="#EA4335" d="M12 4.76c1.76 0 3.35.61 4.6 1.8l3.43-3.43A11.5 11.5 0 0 0 12 0 12 12 0 0 0 1.27 6.61l3.99 3.11C6.21 6.87 8.87 4.76 12 4.76z"/></svg>
+      Continue with Google
+    </button>
+    <div class="or"><span>or</span></div>
+    <label class="field" id="fName" hidden><span>Name</span><input class="input" id="authName" autocomplete="name" maxlength="60"></label>
+    <label class="field"><span>Email</span><input class="input" id="authEmail" type="email" autocomplete="email" required></label>
+    <label class="field"><span>Password</span><input class="input" id="authPass" type="password" autocomplete="current-password" minlength="6" required></label>
+    <p class="auth-err" id="authErr" role="alert"></p>
+    <button class="btn primary" id="authSubmit" type="submit">Log in</button>
+    <div class="auth-foot">
+      <button class="auth-link" id="btnForgot" type="button">Forgot password?</button>
+      <span><span id="authSwitchText">New here?</span> <button class="auth-link" id="authSwitch" type="button">Sign up</button></span>
+    </div>
+    <button class="icon-btn auth-close" id="authClose" type="button" aria-label="Close"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+  </form>
+</div>
+
 <script src="js/cube-model.js"></script>
 <script src="js/stats.js"></script>
 <script src="js/solver-worker.js"></script>
@@ -262,6 +307,7 @@
 <script src="js/app.js"></script>
 <script src="js/vendor/three.min.js"></script>
 <script src="js/cube3d.js"></script>
+<script src="js/landing.js"></script>
 <script src="js/sync.js"></script>
 </body>
 </html>
