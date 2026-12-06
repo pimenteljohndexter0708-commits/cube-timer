@@ -6,7 +6,7 @@ A 3x3 cube timer and solver that runs entirely in the browser.
 - Scrambles with a cube preview, solve history with +2, DNF and delete
 - WCA-style Ao5, Ao12, Ao50 and Ao100, personal bests and charts
 - Solver: enter a cube's colors and step through a two-phase solution in 3D
-- Landing page with a turning 3x3 on the public site
+- Landing page with a cube of tiny cubes on the public site
 - Solves are saved in the browser and survive restarts; export and import as CSV
 
 Plain HTML, CSS and JavaScript with no build step. Open `index.html` through any static server.
