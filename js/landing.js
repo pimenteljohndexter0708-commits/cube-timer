@@ -7,20 +7,24 @@
   'use strict';
 
   // ---------- Settings ----------
-  const DOT_COLOR_A = '#4de3e8';        // main dot color
-  const DOT_COLOR_B = '#77ffff';        // highlight dot color (mixed in per dot)
+  const DOT_COLOR_A = '#4fd2dc';        // main dot color (the site's teal, lifted to glow on dark)
+  const DOT_COLOR_B = '#8ff2f6';        // teal highlight (mixed in per dot)
+  const ROSE_A = '#e2707b';             // rose accent (the site's rose, lifted)
+  const ROSE_B = '#ffa2ab';             // rose highlight
+  const ROSE_FACE = ['y', 1];           // the layer whose 9 cubies are rose, so a solved cube shows a rose top
   const DOTS_DESKTOP = 600;             // dots per cubie on desktop
   const DOTS_MOBILE = 300;              // dots per cubie on phones
   const DOT_SIZE = 4.4;                 // base dot size in px at the default camera distance
   const DUST_COUNT = 90;               // background dust dots around the cube (halved on phones)
   const LINK_DIST = 1.5;                // dust dots closer than this get a faint line between them
-  const LINK_OPACITY = 0.35;             // strongest line brightness (lines fade with distance)
+  const LINK_OPACITY = 0.7;             // strongest line brightness (lines fade with distance)
   const GLOW_PERIOD = 6;                // seconds per glow breath
-  const GLOW_STRENGTH = 0.16;           // peak glow brightness behind the cube
+  const GLOW_STRENGTH = 0.32;           // peak glow brightness behind the cube
   const DRAG_SENSITIVITY = 0.0085;      // radians per pixel dragged
   const INERTIA_DAMPING = 0.92;         // velocity kept per 60fps frame after release (lower stops sooner)
-  const AUTO_SPEED = 0.25;              // auto-rotation in radians per second
-  const AUTO_RESUME_MS = 2000;          // idle time before auto-rotation comes back
+  const AUTO_SPEED = 0.6;               // auto-rotation in radians per second (never stops, except while dragging)
+  const SOLVE_TIME = 4000;              // ms for the whole self-solve, however many turns it has to undo
+  const SOLVED_PAUSE = 3000;            // ms the cube stays solved before it starts scrambling again
   const PARALLAX = 0.18;                // max hover tilt in radians
   const MOVE_INTERVAL = [2000, 3000];   // ms between automatic face turns
   const MOVE_DURATION = 600;            // ms per face turn
@@ -33,16 +37,17 @@
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const small = () => Math.min(window.innerWidth, window.innerHeight) < 700;
 
-  let renderer = null, scene, camera, tilt, spin, cubies = [], dust, dotMat, dustMat;
-  let dustPos, dustVel, links, linkPos, linkCol, glow;
+  let renderer = null, scene, camera, tilt, spin, cubies = [], dust, dotMat, roseMat, dustMat;
+  let dustPos, dustVel, links, linkPos, linkCol, linkHue, glow, glow2;
   let raf = 0, active = false, last = 0, time = 0;
   let camDist = 11, camTarget = 11;
 
   // ---------- Dots ----------
   const VERT = `
     uniform float uTime, uSize, uPR, uTwinkle;
-    attribute float aSize, aBright, aSeed;
-    varying float vAlpha, vMix;
+    uniform float uRose;
+    attribute float aSize, aBright, aSeed, aRose;
+    varying float vAlpha, vMix, vRose;
     void main() {
       vec4 mv = modelViewMatrix * vec4(position, 1.0);
       float dist = -mv.z;
@@ -51,25 +56,28 @@
       float tw = 1.0 - uTwinkle * 0.35 * (0.5 + 0.5 * sin(uTime * (1.5 + aSeed * 2.5) + aSeed * 40.0));
       vAlpha = aBright * fade * tw;
       vMix = fract(aSeed * 7.13);
+      vRose = max(uRose, aRose);
       gl_PointSize = uSize * aSize * uPR * (12.0 / dist) * (0.75 + 0.25 * fade);
       gl_Position = projectionMatrix * mv;
     }`;
   const FRAG = `
-    uniform vec3 uColorA, uColorB;
-    varying float vAlpha, vMix;
+    uniform vec3 uColorA, uColorB, uRoseA, uRoseB;
+    varying float vAlpha, vMix, vRose;
     void main() {
       float d = length(gl_PointCoord - 0.5);
       if (d > 0.5) discard;
       // bright round core with a soft glow falloff
       float a = smoothstep(0.5, 0.0, d);
       a = a * a * 0.85 + smoothstep(0.22, 0.0, d) * 0.6;
-      gl_FragColor = vec4(mix(uColorA, uColorB, vMix * 0.6), a * vAlpha);
+      vec3 teal = mix(uColorA, uColorB, vMix * 0.6), rose = mix(uRoseA, uRoseB, vMix * 0.6);
+      gl_FragColor = vec4(mix(teal, rose, vRose), a * vAlpha);
     }`;
-  function dotMaterial(size, twinkle) {
+  function dotMaterial(size, twinkle, isRose) {
     return new T.ShaderMaterial({
       uniforms: {
         uTime: { value: 0 }, uSize: { value: size }, uPR: { value: 1 }, uTwinkle: { value: twinkle },
-        uColorA: { value: new T.Color(DOT_COLOR_A) }, uColorB: { value: new T.Color(DOT_COLOR_B) }
+        uColorA: { value: new T.Color(DOT_COLOR_A) }, uColorB: { value: new T.Color(DOT_COLOR_B) },
+        uRoseA: { value: new T.Color(ROSE_A) }, uRoseB: { value: new T.Color(ROSE_B) }, uRose: { value: isRose ? 1 : 0 }
       },
       vertexShader: VERT, fragmentShader: FRAG,
       transparent: true, depthWrite: false, blending: T.AdditiveBlending
@@ -108,6 +116,7 @@
     geo.setAttribute('aSize', new T.Float32BufferAttribute(size, 1));
     geo.setAttribute('aBright', new T.Float32BufferAttribute(bright, 1));
     geo.setAttribute('aSeed', new T.Float32BufferAttribute(seed, 1));
+    geo.setAttribute('aRose', new T.Float32BufferAttribute(new Float32Array(seed.length), 1));
     return geo;
   }
 
@@ -122,11 +131,13 @@
       const a = (1 - Math.sqrt(d2) / LINK_DIST) * LINK_OPACITY;
       linkPos.set([dustPos[i * 3], dustPos[i * 3 + 1], dustPos[i * 3 + 2], dustPos[j * 3], dustPos[j * 3 + 1], dustPos[j * 3 + 2]], k * 6);
       linkCol[k * 2] = linkCol[k * 2 + 1] = a;
+      linkHue[k * 2] = linkHue[k * 2 + 1] = (i + j) % 3 === 0 ? 1 : 0;   // every third line is rose
       k++;
     }
     links.geometry.setDrawRange(0, k * 2);
     links.geometry.attributes.position.needsUpdate = true;
     links.geometry.attributes.aAlpha.needsUpdate = true;
+    links.geometry.attributes.aHue.needsUpdate = true;
   }
 
   // ---------- Scene ----------
@@ -142,16 +153,19 @@
     tilt.add(spin); scene.add(tilt);
     spin.quaternion.setFromEuler(new T.Euler(0.5, -0.7, 0));
 
-    dotMat = dotMaterial(DOT_SIZE, reduce ? 0 : 1);
+    dotMat = dotMaterial(DOT_SIZE, reduce ? 0 : 1, false);
+    roseMat = dotMaterial(DOT_SIZE, reduce ? 0 : 1, true);
     const geo = cubieGeometry(small() ? DOTS_MOBILE : DOTS_DESKTOP);
     // dark core: writes depth so dots behind it are hidden and the cube reads as solid
     const core = new T.BoxGeometry(CUBIE * 0.97, CUBIE * 0.97, CUBIE * 0.97);
     const coreMat = new T.MeshBasicMaterial({ color: 0x050a0b });
     for (let x = -1; x <= 1; x++) for (let y = -1; y <= 1; y++) for (let z = -1; z <= 1; z++) {
-      const c = new T.Points(geo, dotMat);
+      // the top layer's cubies glow rose: scattered while scrambled, a full rose top when solved
+      const c = new T.Points(geo, (ROSE_FACE[0] === 'y' ? y : ROSE_FACE[0] === 'x' ? x : z) === ROSE_FACE[1] ? roseMat : dotMat);
       c.add(new T.Mesh(core, coreMat));
       c.position.set(x * GAP, y * GAP, z * GAP);
       c.userData.grid = new T.Vector3(x, y, z);
+      c.userData.home = new T.Vector3(x, y, z);
       spin.add(c); cubies.push(c);
     }
 
@@ -163,25 +177,27 @@
       v.multiplyScalar(2.7 + Math.random() * 1.6);
       dustPos.set([v.x, v.y, v.z * 0.8 - 1], i * 3);
       dustVel.set([(Math.random() - .5) * 0.12, (Math.random() - .5) * 0.12, (Math.random() - .5) * 0.06], i * 3);
-      s.push(0.5 + Math.random() * 0.7); b.push(0.18 + Math.random() * 0.3); sd.push(Math.random());
+      s.push(0.6 + Math.random() * 0.8); b.push(0.35 + Math.random() * 0.4); sd.push(Math.random());
     }
     const dg = new T.BufferGeometry();
     dg.setAttribute('position', new T.BufferAttribute(dustPos, 3));
     dg.setAttribute('aSize', new T.Float32BufferAttribute(s, 1));
     dg.setAttribute('aBright', new T.Float32BufferAttribute(b, 1));
     dg.setAttribute('aSeed', new T.Float32BufferAttribute(sd, 1));
-    dustMat = dotMaterial(DOT_SIZE * 1.1, reduce ? 0 : 1);
+    dg.setAttribute('aRose', new T.Float32BufferAttribute(sd.map(v => v < 0.35 ? 1 : 0), 1));   // about a third of the dust is rose
+    dustMat = dotMaterial(DOT_SIZE * 1.1, reduce ? 0 : 1, false);
     dust = new T.Points(dg, dustMat);
     const maxLinks = n * 6;
-    linkPos = new Float32Array(maxLinks * 6); linkCol = new Float32Array(maxLinks * 2);
+    linkPos = new Float32Array(maxLinks * 6); linkCol = new Float32Array(maxLinks * 2); linkHue = new Float32Array(maxLinks * 2);
     const lg = new T.BufferGeometry();
     lg.setAttribute('position', new T.BufferAttribute(linkPos, 3));
     lg.setAttribute('aAlpha', new T.BufferAttribute(linkCol, 1));
+    lg.setAttribute('aHue', new T.BufferAttribute(linkHue, 1));
     // lines carry their own alpha so faint ones fade into the page instead of drawing dark strokes
     links = new T.LineSegments(lg, new T.ShaderMaterial({
-      uniforms: { uColor: { value: new T.Color(DOT_COLOR_A) } },
-      vertexShader: 'attribute float aAlpha; varying float vA; void main(){ vA = aAlpha; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
-      fragmentShader: 'uniform vec3 uColor; varying float vA; void main(){ gl_FragColor = vec4(uColor, vA); }',
+      uniforms: { uColor: { value: new T.Color(DOT_COLOR_A) }, uRose: { value: new T.Color(ROSE_A) } },
+      vertexShader: 'attribute float aAlpha, aHue; varying float vA, vH; void main(){ vA = aAlpha; vH = aHue; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
+      fragmentShader: 'uniform vec3 uColor, uRose; varying float vA, vH; void main(){ gl_FragColor = vec4(mix(uColor, uRose, vH), vA); }',
       transparent: true, blending: T.AdditiveBlending, depthWrite: false
     }));
     scene.add(links); scene.add(dust);
@@ -196,6 +212,11 @@
     }));
     glow.position.z = -3;
     scene.add(glow);
+    // a rose glow that breathes out of step with the teal one
+    glow2 = new T.Mesh(glow.geometry, glow.material.clone());
+    glow2.material.uniforms.uColor.value = new T.Color(ROSE_A);
+    glow2.position.set(0.6, -0.4, -3.2);
+    scene.add(glow2);
 
     bindInput();
     window.addEventListener('resize', size);
@@ -209,7 +230,7 @@
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
-    dotMat.uniforms.uPR.value = dustMat.uniforms.uPR.value = renderer.getPixelRatio() * Math.min(1.4, Math.max(0.7, h / 560));
+    dotMat.uniforms.uPR.value = roseMat.uniforms.uPR.value = dustMat.uniforms.uPR.value = renderer.getPixelRatio() * Math.min(1.4, Math.max(0.7, h / 560));
   }
 
   // ---------- Input ----------
@@ -259,28 +280,59 @@
       if (pointers.size) { pinchDist0 = 0; return; }
       dragging = false; lastInput = performance.now();
       el.classList.remove('grabbing');
-      // a tap (no real drag) opens the timer
-      if (e.type === 'pointerup' && moved < 6) location.hash = '#timer';
+      // a tap (no real drag) solves the cube
+      if (e.type === 'pointerup' && moved < 6) solve();
     };
     el.addEventListener('pointerup', up);
     el.addEventListener('pointercancel', up);
     el.addEventListener('pointerleave', () => { if (!dragging) hover.set(0, 0); });
     el.addEventListener('wheel', e => { e.preventDefault(); camTarget = clampZoom(camTarget + Math.sign(e.deltaY) * 0.6); }, { passive: false });
-    el.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); location.hash = '#timer'; } });
+    el.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); solve(); } });
     el.addEventListener('click', e => e.preventDefault());
   }
 
   // ---------- Face turns ----------
   const FACES = [['x', 1], ['x', -1], ['y', 1], ['y', -1], ['z', 1], ['z', -1]];   // R L U D F B
   let turn = null, nextMove = MOVE_INTERVAL[0];
+  const history = [];          // every scramble turn made, so the cube can undo them to solve itself
+  let solveQueue = null;       // turns still to play while solving
+  let holdUntil = 0;           // after solving, no new scramble turns until this time
   const ease = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;      // easeInOutCubic
 
-  function startTurn() {
-    const [ax, layer] = FACES[Math.floor(Math.random() * 6)];
+  function startTurn(move, duration) {
+    const [ax, layer, dir] = move || [...FACES[Math.floor(Math.random() * 6)], Math.random() < .5 ? 1 : -1];
+    if (!move) history.push([ax, layer, dir]);
     const pivot = new T.Object3D(); spin.add(pivot);
     const members = cubies.filter(c => c.userData.grid[ax] === layer);   // always the 9 cubies of that face
     for (const m of members) pivot.attach(m);
-    turn = { pivot, members, ax, angle: (Math.random() < .5 ? 1 : -1) * Math.PI / 2, t: 0 };
+    turn = { pivot, members, ax, angle: dir * Math.PI / 2, t: 0, dur: duration || MOVE_DURATION };
+  }
+  // Undo the scramble: cancel turns that undo each other, then play the rest backwards, fast
+  function solve() {
+    if (solveQueue) return;
+    const moves = [];
+    for (const m of history) {
+      const top = moves[moves.length - 1];
+      if (top && top[0] === m[0] && top[1] === m[1]) {
+        const q = ((top[2] + m[2]) % 4 + 4) % 4;      // quarter turns on the same face add up
+        if (q === 0) moves.pop(); else top[2] = q === 3 ? -1 : q;
+      } else moves.push(m.slice());
+    }
+    history.length = 0;
+    const back = [];
+    for (let i = moves.length - 1; i >= 0; i--) {
+      const [ax, layer, d] = moves[i];
+      if (d === 2) back.push([ax, layer, -1], [ax, layer, -1]); else back.push([ax, layer, -d]);
+    }
+    solveQueue = back.filter(Boolean);
+    solveDur = Math.max(110, Math.min(320, SOLVE_TIME / Math.max(1, solveQueue.length)));
+    if (!solveQueue.length && !turn) finishSolve();
+  }
+  let solveDur = 300;
+  function finishSolve() {
+    solveQueue = null; holdUntil = performance.now() + SOLVED_PAUSE; nextMove = 0;
+    // mark the element so the state can be checked (every cubie home and unrotated)
+    host.dataset.solved = cubies.every(c => c.userData.grid.equals(c.userData.home) && Math.abs(c.quaternion.w) > 0.999) ? 'yes' : 'no';
   }
   // round a rotation to the nearest quarter turn so errors never build up
   const RQ = Math.PI / 2, eTmp = new T.Euler();
@@ -310,9 +362,9 @@
     const k = dt * 60;   // frames elapsed at 60fps, for frame-rate independent inertia
 
     if (!dragging) {
-      // inertia, then ease back into the slow auto-rotation once idle
+      // inertia from the last drag, plus the steady auto-rotation
       if (vel.lengthSq() > 1e-8) { rotateBy(vel.x * k, vel.y * k); vel.multiplyScalar(Math.pow(INERTIA_DAMPING, k)); }
-      if (!reduce && now - lastInput > AUTO_RESUME_MS) rotateBy(AUTO_SPEED * dt * Math.min(1, (now - lastInput - AUTO_RESUME_MS) / 1500), 0);
+      if (!reduce) rotateBy(AUTO_SPEED * dt, 0);      // keeps spinning, on top of any inertia from a drag
       hoverNow.lerp(hover, Math.min(1, dt * 4));       // hover parallax toward the pointer
     } else hoverNow.lerp(ZERO, Math.min(1, dt * 6));
     tilt.rotation.set(hoverNow.y * PARALLAX, hoverNow.x * PARALLAX, 0);
@@ -322,12 +374,14 @@
     camera.position.set(0, 0, camDist * (camera.aspect < 1 ? 0.8 / Math.max(0.6, camera.aspect) : 1));
 
     if (!reduce) {
-      // face turns, paused while dragging (a turn already under way finishes)
+      // face turns: solve moves first; random scramble turns pause while dragging and for a moment after a solve
       if (turn) {
-        turn.t += dt * 1000 / MOVE_DURATION;
+        turn.t += dt * 1000 / turn.dur;
         turn.pivot.rotation[turn.ax] = turn.angle * ease(Math.min(1, turn.t));
         if (turn.t >= 1) { endTurn(); nextMove = MOVE_INTERVAL[0] + Math.random() * (MOVE_INTERVAL[1] - MOVE_INTERVAL[0]); }
-      } else if (!dragging && (nextMove -= dt * 1000) <= 0) startTurn();
+      } else if (solveQueue) {
+        if (solveQueue.length) startTurn(solveQueue.shift(), solveDur); else finishSolve();
+      } else if (!dragging && now > holdUntil && (nextMove -= dt * 1000) <= 0) startTurn();
       // dust drift: each dot wanders slowly and is pulled back if it strays too far from the cube
       for (let i = 0; i < dustPos.length; i += 3) {
         for (let a = 0; a < 3; a++) dustPos[i + a] += dustVel[i + a] * dt;
@@ -341,7 +395,10 @@
     const br = reduce ? 0.5 : 0.5 + 0.5 * Math.sin(time * Math.PI * 2 / GLOW_PERIOD);
     glow.material.uniforms.uR.value = 0.24 + br * 0.16;
     glow.material.uniforms.uA.value = GLOW_STRENGTH * (0.55 + 0.45 * br);
-    dotMat.uniforms.uTime.value = dustMat.uniforms.uTime.value = time;
+    const br2 = 1 - br;
+    glow2.material.uniforms.uR.value = 0.2 + br2 * 0.14;
+    glow2.material.uniforms.uA.value = GLOW_STRENGTH * 0.7 * (0.4 + 0.6 * br2);
+    dotMat.uniforms.uTime.value = roseMat.uniforms.uTime.value = dustMat.uniforms.uTime.value = time;
     renderer.render(scene, camera);
   }
 
