@@ -463,3 +463,7 @@ body.site[data-view=home] .auth { margin-left: auto; }
 /* point-cloud cube: drag to rotate; only touches that start on the cube block page scroll */
 .hero-cube { cursor: grab; touch-action: none; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
 .hero-cube.grabbing { cursor: grabbing; }
+
+/* navbar text: small, uppercase, letter-spaced (desktop links and account buttons) */
+.nav a .nav-l, .auth-link, .auth-out .btn, .auth-btn span { text-transform: uppercase; letter-spacing: .14em; font-size: 12px; }
+.auth-foot .auth-link { text-transform: none; letter-spacing: normal; }
