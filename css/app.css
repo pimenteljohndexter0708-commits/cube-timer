@@ -467,3 +467,5 @@ body.site[data-view=home] .auth { margin-left: auto; }
 /* navbar text: small, uppercase, letter-spaced (desktop links and account buttons) */
 .nav a .nav-l, .auth-link, .auth-out .btn, .auth-btn span { text-transform: uppercase; letter-spacing: .14em; font-size: 12px; }
 .auth-foot .auth-link { text-transform: none; letter-spacing: normal; }
+/* fade the cube's background animation out before the canvas edge, so it never shows a square border */
+.hero-cube canvas { -webkit-mask-image: radial-gradient(circle at 50% 50%, #000 52%, transparent 70%); mask-image: radial-gradient(circle at 50% 50%, #000 52%, transparent 70%); }

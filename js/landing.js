@@ -12,7 +12,11 @@
   const DOTS_DESKTOP = 600;             // dots per cubie on desktop
   const DOTS_MOBILE = 300;              // dots per cubie on phones
   const DOT_SIZE = 4.4;                 // base dot size in px at the default camera distance
-  const DUST_COUNT = 260;               // background dust dots (halved on phones)
+  const DUST_COUNT = 90;               // background dust dots around the cube (halved on phones)
+  const LINK_DIST = 1.5;                // dust dots closer than this get a faint line between them
+  const LINK_OPACITY = 0.35;             // strongest line brightness (lines fade with distance)
+  const GLOW_PERIOD = 6;                // seconds per glow breath
+  const GLOW_STRENGTH = 0.16;           // peak glow brightness behind the cube
   const DRAG_SENSITIVITY = 0.0085;      // radians per pixel dragged
   const INERTIA_DAMPING = 0.92;         // velocity kept per 60fps frame after release (lower stops sooner)
   const AUTO_SPEED = 0.25;              // auto-rotation in radians per second
@@ -30,6 +34,7 @@
   const small = () => Math.min(window.innerWidth, window.innerHeight) < 700;
 
   let renderer = null, scene, camera, tilt, spin, cubies = [], dust, dotMat, dustMat;
+  let dustPos, dustVel, links, linkPos, linkCol, glow;
   let raf = 0, active = false, last = 0, time = 0;
   let camDist = 11, camTarget = 11;
 
@@ -106,6 +111,24 @@
     return geo;
   }
 
+  // Rebuild the faint lines between dust dots that are near each other (brighter when closer)
+  function updateLinks() {
+    const n = dustPos.length / 3, max = linkPos.length / 6, d2max = LINK_DIST * LINK_DIST;
+    let k = 0;
+    for (let i = 0; i < n && k < max; i++) for (let j = i + 1; j < n && k < max; j++) {
+      const dx = dustPos[i * 3] - dustPos[j * 3], dy = dustPos[i * 3 + 1] - dustPos[j * 3 + 1], dz = dustPos[i * 3 + 2] - dustPos[j * 3 + 2];
+      const d2 = dx * dx + dy * dy + dz * dz;
+      if (d2 > d2max) continue;
+      const a = (1 - Math.sqrt(d2) / LINK_DIST) * LINK_OPACITY;
+      linkPos.set([dustPos[i * 3], dustPos[i * 3 + 1], dustPos[i * 3 + 2], dustPos[j * 3], dustPos[j * 3 + 1], dustPos[j * 3 + 2]], k * 6);
+      linkCol[k * 2] = linkCol[k * 2 + 1] = a;
+      k++;
+    }
+    links.geometry.setDrawRange(0, k * 2);
+    links.geometry.attributes.position.needsUpdate = true;
+    links.geometry.attributes.aAlpha.needsUpdate = true;
+  }
+
   // ---------- Scene ----------
   function build() {
     renderer = new T.WebGLRenderer({ antialias: true, alpha: true });
@@ -132,20 +155,47 @@
       spin.add(c); cubies.push(c);
     }
 
-    // dust: faint dots drifting behind and around the cube
-    const n = small() ? DUST_COUNT / 2 : DUST_COUNT, p = [], s = [], b = [], sd = [];
+    // dust: faint dots drifting in a shell around the cube; nearby dots link up with faint lines
+    const n = Math.round(small() ? DUST_COUNT / 2 : DUST_COUNT), s = [], b = [], sd = [];
+    dustPos = new Float32Array(n * 3); dustVel = new Float32Array(n * 3);
     for (let i = 0; i < n; i++) {
-      p.push((Math.random() - .5) * 26, (Math.random() - .5) * 16, -6 - Math.random() * 10);
+      const v = new T.Vector3().randomDirection ? new T.Vector3().randomDirection() : new T.Vector3(Math.random() - .5, Math.random() - .5, Math.random() - .5).normalize();
+      v.multiplyScalar(2.7 + Math.random() * 1.6);
+      dustPos.set([v.x, v.y, v.z * 0.8 - 1], i * 3);
+      dustVel.set([(Math.random() - .5) * 0.12, (Math.random() - .5) * 0.12, (Math.random() - .5) * 0.06], i * 3);
       s.push(0.5 + Math.random() * 0.7); b.push(0.18 + Math.random() * 0.3); sd.push(Math.random());
     }
     const dg = new T.BufferGeometry();
-    dg.setAttribute('position', new T.Float32BufferAttribute(p, 3));
+    dg.setAttribute('position', new T.BufferAttribute(dustPos, 3));
     dg.setAttribute('aSize', new T.Float32BufferAttribute(s, 1));
     dg.setAttribute('aBright', new T.Float32BufferAttribute(b, 1));
     dg.setAttribute('aSeed', new T.Float32BufferAttribute(sd, 1));
     dustMat = dotMaterial(DOT_SIZE * 1.1, reduce ? 0 : 1);
     dust = new T.Points(dg, dustMat);
-    scene.add(dust);
+    const maxLinks = n * 6;
+    linkPos = new Float32Array(maxLinks * 6); linkCol = new Float32Array(maxLinks * 2);
+    const lg = new T.BufferGeometry();
+    lg.setAttribute('position', new T.BufferAttribute(linkPos, 3));
+    lg.setAttribute('aAlpha', new T.BufferAttribute(linkCol, 1));
+    // lines carry their own alpha so faint ones fade into the page instead of drawing dark strokes
+    links = new T.LineSegments(lg, new T.ShaderMaterial({
+      uniforms: { uColor: { value: new T.Color(DOT_COLOR_A) } },
+      vertexShader: 'attribute float aAlpha; varying float vA; void main(){ vA = aAlpha; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
+      fragmentShader: 'uniform vec3 uColor; varying float vA; void main(){ gl_FragColor = vec4(uColor, vA); }',
+      transparent: true, blending: T.AdditiveBlending, depthWrite: false
+    }));
+    scene.add(links); scene.add(dust);
+    updateLinks();
+
+    // soft glow behind the cube that slowly breathes outward
+    glow = new T.Mesh(new T.PlaneGeometry(11, 11), new T.ShaderMaterial({
+      uniforms: { uColor: { value: new T.Color(DOT_COLOR_A) }, uR: { value: 0.35 }, uA: { value: GLOW_STRENGTH } },
+      vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
+      fragmentShader: 'uniform vec3 uColor; uniform float uR, uA; varying vec2 vUv; void main(){ float d = length(vUv - 0.5); float a = pow(1.0 - smoothstep(0.0, uR, d), 2.2) * uA; gl_FragColor = vec4(uColor * a, a); }',
+      transparent: true, depthWrite: false, blending: T.AdditiveBlending
+    }));
+    glow.position.z = -3;
+    scene.add(glow);
 
     bindInput();
     window.addEventListener('resize', size);
@@ -278,10 +328,19 @@
         turn.pivot.rotation[turn.ax] = turn.angle * ease(Math.min(1, turn.t));
         if (turn.t >= 1) { endTurn(); nextMove = MOVE_INTERVAL[0] + Math.random() * (MOVE_INTERVAL[1] - MOVE_INTERVAL[0]); }
       } else if (!dragging && (nextMove -= dt * 1000) <= 0) startTurn();
-      // dust drift
-      dust.position.set(Math.sin(time * 0.05) * 0.6, Math.cos(time * 0.04) * 0.4, 0);
-      dust.rotation.z = time * 0.006;
+      // dust drift: each dot wanders slowly and is pulled back if it strays too far from the cube
+      for (let i = 0; i < dustPos.length; i += 3) {
+        for (let a = 0; a < 3; a++) dustPos[i + a] += dustVel[i + a] * dt;
+        const r = Math.hypot(dustPos[i], dustPos[i + 1], dustPos[i + 2] + 1);
+        if (r > 4.4 || r < 2.5) for (let a = 0; a < 3; a++) dustVel[i + a] *= -1;
+      }
+      dust.geometry.attributes.position.needsUpdate = true;
+      updateLinks();
     }
+    // glow breathes: grows outward and fades, then gathers again
+    const br = reduce ? 0.5 : 0.5 + 0.5 * Math.sin(time * Math.PI * 2 / GLOW_PERIOD);
+    glow.material.uniforms.uR.value = 0.24 + br * 0.16;
+    glow.material.uniforms.uA.value = GLOW_STRENGTH * (0.55 + 0.45 * br);
     dotMat.uniforms.uTime.value = dustMat.uniforms.uTime.value = time;
     renderer.render(scene, camera);
   }
