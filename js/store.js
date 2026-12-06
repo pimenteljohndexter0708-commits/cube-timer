@@ -69,7 +69,7 @@
     onChange(fn) { listeners.add(fn); },
     status() {
       if (!localOk) return 'This browser is blocking local storage, so solves only last until the page closes' + (cloudState === 'on' ? ', except for the cloud backup.' : '.');
-      if (cloudState === 'on') return 'Saved in this browser and backed up to your Claude account.';
+      if (cloudState === 'on') return 'Saved in this browser and backed up to ' + ((cloud && cloud.label) || 'the cloud') + '.';
       if (cloudState === 'error') return 'Saved in this browser. The cloud backup could not be reached.';
       return 'Saved in this browser (local storage).';
     },
@@ -77,7 +77,9 @@
       get() { try { return { ...DEFAULT_PREFS, ...JSON.parse(lsGet(PREF_KEY) || '{}') }; } catch (e) { return { ...DEFAULT_PREFS }; } },
       set(p) { lsSet(PREF_KEY, JSON.stringify(p)); }
     },
-    connectCloud
+    connectCloud,
+    connectRemote,
+    disconnectRemote
   };
 
   // Other tabs of the same browser
@@ -97,11 +99,41 @@
       const days = [...dirtyDays]; dirtyDays.clear();
       for (const d of days) {
         const rows = [...recs.values()].filter(r => dayKey(r.c) === d);
-        try { await cloud.col.doc(d).set({ v: 1, rows }); cloudState = 'on'; }
+        try { await cloud.write(d, { v: 1, rows }); cloudState = 'on'; }
         catch (e) { dirtyDays.add(d); cloudState = 'error'; if (e && (e.code === 'revoked' || e.code === 'not_granted')) { cloud = null; break; } }
       }
     } finally { cloudBusy = false; emit('status'); }
   }
+  // Merge every row from a remote store, then upload whatever the remote lacks or has older.
+  // adapter: { label, readAll(): Promise<Array<{rows}>>, write(dayKey, data): Promise }
+  async function attachRemote(adapter) {
+    const docs = await Promise.race([adapter.readAll(), new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), 15000))]);
+    let changed = false;
+    const cloudIds = new Map();
+    for (const data of docs) {
+      const rows = (data || {}).rows;
+      if (!Array.isArray(rows)) continue;
+      for (const r of rows) {
+        if (!r || typeof r.id !== 'string' || !Number.isFinite(r.t) || !Number.isFinite(r.c)) continue;
+        const clean = { id: r.id, c: r.c, m: +r.m || 0, t: r.t, p: r.p === 2000 || r.p === -1 ? r.p : 0, s: String(r.s || '').slice(0, 200) };
+        if (r.x) clean.x = 1;
+        cloudIds.set(clean.id, clean.m);
+        const mine = recs.get(clean.id);
+        if (!mine || clean.m > mine.m) { recs.set(clean.id, clean); changed = true; }
+      }
+    }
+    for (const r of recs.values()) if (!cloudIds.has(r.id) || cloudIds.get(r.id) < r.m) dirtyDays.add(dayKey(r.c));
+    cloud = adapter;
+    cloudState = 'on';
+    if (changed) { persist(); emit('cloud'); }
+    emit('status');
+    if (dirtyDays.size) scheduleCloud();
+  }
+  async function connectRemote(adapter) {
+    try { await attachRemote(adapter); return true; }
+    catch (e) { cloudState = 'error'; emit('status'); return false; }
+  }
+  function disconnectRemote() { cloud = null; cloudState = 'off'; clearTimeout(cloudTimer); emit('status'); }
   async function connectCloud() {
     try {
       if (!root.claude || typeof root.claude.use !== 'function') return;
@@ -110,28 +142,11 @@
       const uid = await user.id();
       if (!uid) return;
       const col = db.collection('data/users/' + uid);
-      const snap = await Promise.race([col.limit(1000).get(), new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), 10000))]);
-      let changed = false;
-      const cloudIds = new Map();
-      for (const doc of snap.docs) {
-        const rows = (doc.data() || {}).rows;
-        if (!Array.isArray(rows)) continue;
-        for (const r of rows) {
-          if (!r || typeof r.id !== 'string' || !Number.isFinite(r.t) || !Number.isFinite(r.c)) continue;
-          const clean = { id: r.id, c: r.c, m: +r.m || 0, t: r.t, p: r.p === 2000 || r.p === -1 ? r.p : 0, s: String(r.s || '').slice(0, 200) };
-          if (r.x) clean.x = 1;
-          cloudIds.set(clean.id, clean.m);
-          const mine = recs.get(clean.id);
-          if (!mine || clean.m > mine.m) { recs.set(clean.id, clean); changed = true; }
-        }
-      }
-      // anything local the cloud lacks or has older goes up
-      for (const r of recs.values()) if (!cloudIds.has(r.id) || cloudIds.get(r.id) < r.m) dirtyDays.add(dayKey(r.c));
-      cloud = { col };
-      cloudState = 'on';
-      if (changed) { persist(); emit('cloud'); }
-      emit('status');
-      if (dirtyDays.size) scheduleCloud();
+      await attachRemote({
+        label: 'your Claude account',
+        async readAll() { const snap = await col.limit(1000).get(); return snap.docs.map(d => d.data()); },
+        write(d, data) { return col.doc(d).set(data); }
+      });
     } catch (e) {
       cloudState = 'error'; emit('status');
     }

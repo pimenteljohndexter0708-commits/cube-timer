@@ -2,7 +2,7 @@
 VOICE: focused, exact, unhurried. A practice desk at night.
 IDEA: quiet frosted glass chrome; the clock and the 3D cube are the only bright things.
 PICTURE: the big clock on Timer, the rendered cube on Solver; the small scramble map is the signature.
-COLOUR and TYPE: neutral teal-grey ramp, one accent teal #3A8B96 (selection, ready, the tracked line), rose #C45A64 only for holding and danger, ink #F0F2F0; JetBrains Mono 400/500/600.
+COLOUR and TYPE: neutral teal-grey ramp, one accent teal #3A8B96 (selection, ready, the tracked line), rose #C45A64 only for holding and danger, ink #F0F2F0; Space Mono 400/700.
 LAYOUT: neutral glass top bar, logo left, links right; one centred column; everything on a 4px grid.
 */
 :root {
@@ -31,10 +31,10 @@ body[data-theme=light] {
 }
 * { box-sizing: border-box; min-width: 0; }
 html { scroll-padding-top: 72px; scrollbar-gutter: stable; overflow-y: scroll; }
-body { margin: 0; min-height: 100vh; background: var(--bg); color: var(--ink); font: 400 15px/1.6 "JetBrains Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace; overflow-x: clip; font-variant-numeric: tabular-nums; }
+body { margin: 0; min-height: 100vh; background: var(--bg); color: var(--ink); font: 400 15px/1.6 "Space Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace; overflow-x: clip; font-variant-numeric: tabular-nums; }
 h1 { font-size: 36px; line-height: 1.1; margin: 0; font-weight: 500; letter-spacing: -.02em; text-wrap: balance; }
 h2 { font-size: 16px; line-height: 1.4; margin: 0 0 16px; font-weight: 500; }
-kbd { display: inline-block; font: 500 12px/1 "JetBrains Mono", ui-monospace, monospace; padding: 4px 6px; border: 1px solid var(--line2); border-bottom-width: 2px; border-radius: 6px; background: var(--glass2); color: var(--ink); }
+kbd { display: inline-block; font: 500 12px/1 "Space Mono", ui-monospace, monospace; padding: 4px 6px; border: 1px solid var(--line2); border-bottom-width: 2px; border-radius: 6px; background: var(--glass2); color: var(--ink); }
 .muted { color: var(--muted); }
 .label { font-size: 13px; color: var(--muted); }
 [hidden] { display: none !important; }
@@ -67,7 +67,7 @@ body[data-view=prefs] main { max-width: none; }
 .stack-head { flex-direction: column; align-items: flex-start; gap: 8px; }
 
 /* controls */
-.btn { appearance: none; border: 1px solid var(--line2); background: var(--glass2); color: var(--ink); font: 500 14px/1 "JetBrains Mono", ui-monospace, monospace; padding: 0 16px; height: 40px; border-radius: var(--r-ctl); cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 8px; white-space: nowrap; transition: background-color .15s var(--ease), border-color .15s var(--ease), color .15s var(--ease); }
+.btn { appearance: none; border: 1px solid var(--line2); background: var(--glass2); color: var(--ink); font: 500 14px/1 "Space Mono", ui-monospace, monospace; padding: 0 16px; height: 40px; border-radius: var(--r-ctl); cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 8px; white-space: nowrap; transition: background-color .15s var(--ease), border-color .15s var(--ease), color .15s var(--ease); }
 .btn:hover { background: var(--glass3); }
 .btn:active { background: var(--glass3); }
 .btn:disabled { opacity: .5; cursor: default; }
@@ -79,7 +79,7 @@ body[data-view=prefs] main { max-width: none; }
 .btn.wide { width: 100%; margin-top: 16px; }
 .btn.file { position: relative; overflow: hidden; }
 .btn.file input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
-.input { font: 400 15px "JetBrains Mono", ui-monospace, monospace; color: var(--ink); background: var(--glass); border: 1px solid var(--line2); border-radius: var(--r-ctl); height: 40px; padding: 0 12px; }
+.input { font: 400 15px "Space Mono", ui-monospace, monospace; color: var(--ink); background: var(--glass); border: 1px solid var(--line2); border-radius: var(--r-ctl); height: 40px; padding: 0 12px; }
 select.input option { background: var(--solid); color: var(--ink); }
 textarea.input { height: auto; padding: 8px 12px; width: 100%; font-size: 13px; resize: vertical; }
 .row { display: flex; gap: 8px; align-items: center; margin-top: 12px; }
@@ -87,7 +87,7 @@ textarea.input { height: auto; padding: 8px 12px; width: 100%; font-size: 13px; 
 .row.end { justify-content: flex-end; }
 .row .input { flex: 1; }
 .card { background: var(--glass); border: 1px solid var(--line); border-radius: var(--r-card); padding: 24px; }
-.chip { appearance: none; border: 1px solid var(--line2); background: transparent; color: var(--ink2); font: 500 12px/1 "JetBrains Mono", ui-monospace, monospace; padding: 0 8px; height: 32px; min-width: 40px; border-radius: var(--r-chip); cursor: pointer; transition: background-color .15s var(--ease), color .15s var(--ease); }
+.chip { appearance: none; border: 1px solid var(--line2); background: transparent; color: var(--ink2); font: 500 12px/1 "Space Mono", ui-monospace, monospace; padding: 0 8px; height: 32px; min-width: 40px; border-radius: var(--r-chip); cursor: pointer; transition: background-color .15s var(--ease), color .15s var(--ease); }
 .chip:hover { background: var(--glass2); color: var(--ink); }
 .chip.on { background: var(--glass3); color: var(--ink); border-color: var(--line2); box-shadow: inset 0 -2px 0 var(--accent); }
 .chip.danger:hover { color: var(--danger); }
@@ -157,7 +157,7 @@ body[data-theme=light] .net-preview rect, body[data-theme=light] .net rect.st { 
 .chart-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 8px; }
 .chart-head h2 { margin: 0; }
 .seg { display: inline-flex; background: var(--glass); border: 1px solid var(--line); border-radius: var(--r-ctl); padding: 2px; }
-.seg button { appearance: none; border: 0; background: transparent; color: var(--muted); font: 500 12px "JetBrains Mono", ui-monospace, monospace; height: 32px; padding: 0 12px; border-radius: var(--r-chip); cursor: pointer; transition: background-color .15s var(--ease), color .15s var(--ease); }
+.seg button { appearance: none; border: 0; background: transparent; color: var(--muted); font: 500 12px "Space Mono", ui-monospace, monospace; height: 32px; padding: 0 12px; border-radius: var(--r-chip); cursor: pointer; transition: background-color .15s var(--ease), color .15s var(--ease); }
 .seg button.on { background: var(--glass3); color: var(--ink); }
 .legend { display: flex; gap: 16px; font-size: 12px; color: var(--muted); margin: 8px 0; }
 .sw { display: inline-block; width: 12px; height: 2px; border-radius: 2px; vertical-align: middle; margin-right: 8px; }
@@ -166,7 +166,7 @@ body[data-theme=light] .net-preview rect, body[data-theme=light] .net rect.st { 
 .fig { position: relative; min-height: 320px; }
 .fig.short { min-height: 220px; }
 .fig > svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
-.fig text { fill: var(--muted); font: 400 11px "JetBrains Mono", ui-monospace, monospace; }
+.fig text { fill: var(--muted); font: 400 11px "Space Mono", ui-monospace, monospace; }
 .fig .grid { stroke: var(--line); stroke-width: 1; }
 .tip { position: absolute; pointer-events: none; background: var(--solid); border: 1px solid var(--line2); border-radius: var(--r-ctl); padding: 8px 12px; font-size: 12px; white-space: nowrap; z-index: 2; }
 .tip b { font-weight: 600; }
@@ -189,7 +189,7 @@ td.time.pb { color: var(--accent-ink); }
 td.scr { font-size: 12px; color: var(--muted); word-spacing: .12em; max-width: 360px; }
 td.date { white-space: nowrap; color: var(--muted); font-size: 13px; }
 td .chips { display: flex; gap: 4px; align-items: center; }
-.del { appearance: none; border: 0; background: transparent; color: var(--muted); cursor: pointer; width: 32px; height: 32px; margin-left: 4px; border-radius: var(--r-chip); font: 400 18px/1 "JetBrains Mono", monospace; transition: background-color .15s var(--ease), color .15s var(--ease); }
+.del { appearance: none; border: 0; background: transparent; color: var(--muted); cursor: pointer; width: 32px; height: 32px; margin-left: 4px; border-radius: var(--r-chip); font: 400 18px/1 "Space Mono", monospace; transition: background-color .15s var(--ease), color .15s var(--ease); }
 .del:hover { color: var(--danger); background: var(--glass2); }
 
 /* settings */
@@ -267,7 +267,7 @@ tr.day td { padding: 20px 16px 8px; border-bottom: 1px solid var(--line); backgr
 tr.day td span:first-child { color: var(--ink); font-weight: 500; margin-right: 12px; }
 tbody tr.day:hover { background: none; }
 .pseg { display: inline-flex; border: 1px solid var(--line); border-radius: var(--r-chip); padding: 2px; gap: 2px; }
-.pseg button { appearance: none; border: 0; background: transparent; color: var(--muted); font: 500 12px/1 "JetBrains Mono", ui-monospace, monospace; height: 28px; min-width: 40px; padding: 0 8px; border-radius: 6px; cursor: pointer; transition: background-color .15s var(--ease), color .15s var(--ease); }
+.pseg button { appearance: none; border: 0; background: transparent; color: var(--muted); font: 500 12px/1 "Space Mono", ui-monospace, monospace; height: 28px; min-width: 40px; padding: 0 8px; border-radius: 6px; cursor: pointer; transition: background-color .15s var(--ease), color .15s var(--ease); }
 .pseg button:hover { color: var(--ink); }
 .pseg button.on { background: var(--glass3); color: var(--ink); }
 td.act { width: 48px; text-align: right; }
@@ -343,7 +343,7 @@ body.running .face-wrap { opacity: 0; pointer-events: none; }
 .sw-list { list-style: none; margin: 0; padding: 0; display: flex; gap: 8px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior-x: contain; }
 .sw-list::-webkit-scrollbar { display: none; }
 .sw-list li { flex: none; scroll-snap-align: start; }
-.sw-item { appearance: none; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; width: 112px; padding: 8px 12px; border-radius: var(--r-ctl); border: 1px solid var(--line); background: transparent; color: var(--ink); font: 500 15px/1.2 "JetBrains Mono", ui-monospace, monospace; cursor: pointer; transition: background-color .15s var(--ease), border-color .15s var(--ease); }
+.sw-item { appearance: none; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; width: 112px; padding: 8px 12px; border-radius: var(--r-ctl); border: 1px solid var(--line); background: transparent; color: var(--ink); font: 500 15px/1.2 "Space Mono", ui-monospace, monospace; cursor: pointer; transition: background-color .15s var(--ease), border-color .15s var(--ease); }
 .sw-item small { font-size: 11px; font-weight: 400; color: var(--muted); }
 .sw-item:hover { background: var(--glass2); }
 .sw-item.on { background: var(--glass3); border-color: var(--line2); box-shadow: inset 0 -2px 0 var(--accent); }
@@ -397,3 +397,24 @@ button, a, input, select { -webkit-tap-highlight-color: transparent; }
   .toast { bottom: calc(80px + env(safe-area-inset-bottom)); }
   main { padding-bottom: 16px; }
 }
+
+/* Dec 6: Space Mono everywhere, heavier timer, no hint or focus note */
+.timer { font-weight: 700; letter-spacing: -.04em; }
+.hint, .focus-note { display: none !important; }
+@media (max-width: 600px) {
+  #view-timer .controls { display: none; }
+  .stage { padding: 48px 0; }
+}
+#view-timer .controls { margin-top: 32px; }
+
+/* account (Google sign-in on the public site) */
+.auth { position: relative; flex: none; }
+.auth-btn { appearance: none; display: inline-flex; align-items: center; gap: 8px; height: 36px; padding: 0 12px; border: 1px solid var(--line2); border-radius: var(--r-ctl); background: transparent; color: var(--ink2); font: 400 13px/1 "Space Mono", ui-monospace, monospace; cursor: pointer; transition: background-color .15s var(--ease), color .15s var(--ease); }
+.auth-btn:hover { background: var(--glass); color: var(--ink); }
+.auth-btn.in { padding: 0 12px 0 6px; }
+.auth-btn .avatar { width: 24px; height: 24px; border-radius: 50%; }
+.auth-pop { position: absolute; right: 0; top: calc(100% + 8px); z-index: 45; width: 264px; padding: 16px; display: grid; gap: 8px; justify-items: start; border: 1px solid var(--line2); border-radius: var(--r-ctl); background: color-mix(in srgb, var(--solid) 92%, transparent); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); }
+.auth-pop p { margin: 0; font-size: 12px; color: var(--muted); overflow-wrap: anywhere; }
+.auth-pop .auth-who { color: var(--ink); font-size: 13px; }
+.auth-pop .btn { margin-top: 8px; }
+@media (max-width: 600px) { .auth { margin-left: auto; } .auth-btn { height: 32px; } }

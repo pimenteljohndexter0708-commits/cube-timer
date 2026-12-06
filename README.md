@@ -10,6 +10,23 @@ A 3x3 cube timer and solver that runs entirely in the browser.
 
 Plain HTML, CSS and JavaScript with no build step. Open `index.html` through any static server.
 
+## Google sign-in and sync
+
+On the public site, people can sign in with Google so their solves sync across devices through Firebase (free Spark plan). Put the web app config in `js/firebase-config.js`; with `null` there the Sign in button stays hidden. Inside a Claude artifact the page uses the Claude account backup instead.
+
+Firestore security rules, so each person can only read and write their own solves:
+
+```
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /users/{uid}/days/{day} {
+      allow read, write: if request.auth != null && request.auth.uid == uid;
+    }
+  }
+}
+```
+
 ## Tests
 
 ```
@@ -19,4 +36,5 @@ CUBEJS_DIR=<path to cubejs/lib> node test/run.js
 ## Credits
 
 - [three.js](https://threejs.org) r128, MIT License
+- [Firebase JS SDK](https://github.com/firebase/firebase-js-sdk) 13.4.0, Apache License 2.0, bundled in `js/vendor/firebase.js`
 - [cubejs](https://github.com/ldez/cubejs) 1.3.2 two-phase solver, MIT License, Copyright (c) 2013-2017 Petri Lehtinen, (c) 2018 Ludovic Fernandez

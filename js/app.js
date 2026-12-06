@@ -604,6 +604,7 @@
   Solver.onReady(() => {
     if (prefs.scr === 'state') { prefetchState(); if (!scramble._rs && T.state === 'idle') setTimeout(() => { if (nextState && !scramble._rs) newScramble(false); }, 600); }
   });
+  window.UI = { toast, modal };
   // Cloud backup when running as a Claude artifact
   let tries = 0;
   (function waitClaude() {
