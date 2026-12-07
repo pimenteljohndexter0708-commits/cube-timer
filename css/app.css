@@ -513,3 +513,59 @@ body.site[data-view=home] main { padding-top: 80px; }
   .ms-pen button[data-del] { color: var(--danger); }
   body.running .mob-stats { opacity: 0; pointer-events: none; }
 }
+
+/* ---------- Dec 7: sessions, slimmer boxes, floating landing buttons ---------- */
+/* sessions: phone line above the scramble (computers use the button next to All solves) */
+.ses-line { display: none; }
+.ses-dialog { width: min(440px, 100%); display: grid; gap: 12px; }
+.ses-dialog h2 { margin: 0; font-size: 20px; font-weight: 700; }
+.ses-sub { margin: -4px 0 4px; font-size: 13px; }
+.ses-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; max-height: min(52vh, 420px); overflow: auto; }
+.ses-list li { display: flex; align-items: center; gap: 4px; border: 1px solid transparent; border-radius: var(--r-ctl); }
+.ses-list li.on { background: var(--glass3); border-color: var(--line2); }
+.ses-pick { appearance: none; flex: 1; min-width: 0; display: grid; gap: 2px; text-align: left; padding: 10px 12px; border: 0; background: transparent; color: var(--ink); font: inherit; cursor: pointer; border-radius: var(--r-ctl); }
+.ses-pick:hover { background: var(--glass2); }
+.ses-pick strong { font-size: 14px; font-weight: 700; }
+.ses-pick span { font-size: 12px; color: var(--muted); }
+.ses-del { color: var(--muted); margin-right: 4px; }
+.ses-del:hover { color: var(--danger); }
+.ses-foot { display: flex; gap: 8px; justify-content: space-between; margin-top: 4px; }
+.scope-seg { margin-left: auto; }
+.page-head .scope-seg + .muted { flex-basis: 100%; }
+
+/* computer timer page: slimmer boxes at the bottom */
+.strip { gap: 12px; }
+.strip .tile { padding: 12px 16px; gap: 2px; border-radius: 12px; }
+.tile.avg strong { font-size: 28px; line-height: 1.15; }
+.tile.avg small { font-size: 11px; }
+.strip .label { font-size: 11px; }
+.sw-item { width: 96px; padding: 6px 10px; font-size: 14px; }
+.solves-win .sw-head { margin-bottom: 4px; }
+.solves-win .pen { padding-top: 6px; }
+.solves-win .chip { height: 28px; }
+
+@media (max-width: 600px) {
+  /* phones: session line, smaller scramble box, smaller bottom text */
+  .ses-line { display: inline-flex; align-items: center; gap: 4px; align-self: center; appearance: none; border: 0; background: none; color: var(--ink2); font: 400 12px/1 "Space Mono", ui-monospace, monospace; text-transform: uppercase; letter-spacing: .12em; padding: 6px 8px; margin: -8px 0 -4px; cursor: pointer; }
+  body.running .ses-line { opacity: 0; pointer-events: none; }
+  .scramble-bar { padding: 12px 14px; gap: 8px; border-radius: 12px; }
+  .scramble { font-size: 15px; line-height: 1.45; }
+  .scramble-bar .icon-btn { width: 32px; height: 32px; }
+  .face-preview { width: 44px; height: 44px; padding: 3px; }
+  .mob-stats { font-size: 12px; gap: 6px; }
+  .ms-last { font-size: 13px; }
+  .ms-pen button { height: 24px; padding: 0 8px; font-size: 11px; }
+  .page-head .scope-seg { margin-left: 0; }
+}
+
+/* landing page: no top bar or logo, just floating Log in / Sign up at the top right */
+body.site[data-view=home] .top { background: none; border: 0; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; pointer-events: none; }
+body.site[data-view=home] .brand { display: none; }
+body.site[data-view=home] .auth { pointer-events: auto; }
+body.site[data-view=home] .auth-out { gap: 8px; }
+body.site[data-view=home] .auth-out .auth-link, body.site[data-view=home] .auth-out .btn, body.site[data-view=home] .auth-btn {
+  height: 40px; padding: 0 18px; border-radius: 999px; border: 1px solid var(--line2);
+  background: color-mix(in srgb, var(--bg) 55%, transparent); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
+  box-shadow: 0 6px 24px rgba(0, 0, 0, .35); color: var(--ink);
+}
+body.site[data-view=home] .auth-out .btn { background: rgba(79, 210, 220, .14); border-color: rgba(79, 210, 220, .45); }

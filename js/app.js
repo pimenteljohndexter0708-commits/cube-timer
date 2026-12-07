@@ -66,7 +66,7 @@
   $('modalOk').onclick = () => closeModal(true);
   $('modalCancel').onclick = () => closeModal(false);
   $('modal').addEventListener('pointerdown', e => { if (e.target === $('modal')) closeModal(false); });
-  const modalOpen = () => !$('modal').hidden;
+  const modalOpen = () => !$('modal').hidden || !$('sesModal').hidden;
 
   // ---------- Routing ----------
   // The public site (top-level page) gets a landing page; the Claude artifact (in a frame) opens on the timer
@@ -267,6 +267,7 @@
     if (T.state !== 'idle' || e.ctrlKey || e.metaKey) return;
     if (!e.altKey && (e.key === 'n' || e.key === 'N')) { newScramble(); return; }
     if (!e.altKey && (e.key === 's' || e.key === 'S')) { setDrawer(!drawerOpen()); return; }
+    if (!e.altKey && (e.key === 'e' || e.key === 'E')) { openSessions(); return; }
     if (e.altKey && lastId) {
       const r = Store.get(lastId); if (!r) return;
       if (e.code === 'Digit2') { e.preventDefault(); Store.update(lastId, { p: r.p === 2000 ? 0 : 2000 }); }
@@ -388,7 +389,7 @@
     const all = Store.all();
     const sum = Stats.summary(all, prefs.trim);
     const ao5 = Stats.rollingAo(all, 5, prefs.trim);
-    $('drCount').textContent = all.length ? `${all.length} solve${all.length === 1 ? '' : 's'} in total` : '';
+    $('drCount').textContent = (Store.sessions.current() ? 'Session ' + Store.sessions.current().n + ' · ' : '') + `${all.length} solve${all.length === 1 ? '' : 's'}`;
     $('drSum').innerHTML = [['Best', fmtTime(sum.best)], ['Ao5', fmtTime(sum.ao[5].current, true)], ['Ao12', fmtTime(sum.ao[12].current, true)], ['Mean', fmtTime(sum.mean, true)]]
       .map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join('');
     $('drEmpty').hidden = all.length > 0;
@@ -405,10 +406,55 @@
   $('drAll').addEventListener('click', () => setDrawer(false));
   window.FaceletDrawer = { open: drawerOpen, set: setDrawer };
 
+  // ---------- Sessions ----------
+  const sesModal = $('sesModal');
+  const fmtDay = c => new Date(c).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' });
+  function renderSessions() {
+    const cur = Store.sessions.current();
+    $('btnSessionName').textContent = $('sesLineName').textContent = cur ? 'Session ' + cur.n : 'Session';
+    if (sesModal.hidden) return;
+    const list = Store.sessions.list().slice().reverse();
+    $('sesList').innerHTML = list.map(x => `<li class="${x.current ? 'on' : ''}">
+      <button class="ses-pick" type="button" data-id="${esc(x.id)}" aria-pressed="${x.current}">
+        <strong>Session ${x.n}</strong><span>${esc(fmtDay(x.c))} · ${x.count} solve${x.count === 1 ? '' : 's'}</span>
+      </button>
+      <button class="icon-btn ses-del" type="button" data-del="${esc(x.id)}" aria-label="Delete session ${x.n}" title="Delete session"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/></svg></button>
+    </li>`).join('');
+  }
+  function openSessions() { if (T.state !== 'idle') return; setDrawer(false); sesModal.hidden = false; renderSessions(); setTimeout(() => { const b = sesModal.querySelector('.ses-pick[aria-pressed="true"]'); b && b.focus({ preventScroll: true }); }, 0); }
+  function closeSessions() { sesModal.hidden = true; }
+  $('btnSession').addEventListener('click', e => { e.currentTarget.blur(); openSessions(); });
+  $('sesLine').addEventListener('click', e => { e.currentTarget.blur(); openSessions(); });
+  $('sesClose').onclick = closeSessions;
+  sesModal.addEventListener('pointerdown', e => { if (e.target === sesModal) closeSessions(); });
+  $('sesNew').onclick = () => { const x = Store.sessions.create(); closeSessions(); toast('Started Session ' + x.n); };
+  $('sesList').addEventListener('click', async e => {
+    const pick = e.target.closest('.ses-pick'), del = e.target.closest('.ses-del');
+    if (pick) { Store.sessions.select(pick.dataset.id); closeSessions(); return; }
+    if (del) {
+      const x = Store.sessions.list().find(y => y.id === del.dataset.del); if (!x) return;
+      sesModal.hidden = true;
+      const ok = await modal({ title: `Delete Session ${x.n}?`, text: x.count ? `This deletes the session and its ${x.count} solve${x.count === 1 ? '' : 's'}. This can't be undone.` : 'This deletes the empty session.', ok: 'Delete session' });
+      if (ok) { Store.sessions.remove(x.id); toast(`Session ${x.n} deleted`); }
+      sesModal.hidden = false; renderSessions();
+    }
+  });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !sesModal.hidden) { closeSessions(); e.stopPropagation(); } }, true);
+
   // ---------- Statistics ----------
+  // Statistics and History can show this session or every session
+  let scopeAll = false;
+  const scoped = () => Store.all(scopeAll ? 'all' : undefined);
+  document.querySelectorAll('.scope-seg').forEach(seg => seg.addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    scopeAll = b.dataset.scope === 'all';
+    document.querySelectorAll('.scope-seg button').forEach(x => x.classList.toggle('on', (x.dataset.scope === 'all') === scopeAll));
+    b.blur();
+    if (view === 'stats') renderStats(); else renderHistory();
+  }));
   let range = 0;
   function renderStats() {
-    const all = Store.all();
+    const all = scoped();
     const s = Stats.summary(all, prefs.trim);
     const pbIdx = s.best === null ? -1 : all.findIndex(r => r.p >= 0 && r.t + r.p === s.best);
     const pbWhen = pbIdx < 0 ? 'No solves yet' : `Solve ${pbIdx + 1} · ${new Date(all[pbIdx].c).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}`;
@@ -455,7 +501,7 @@
   let histLimit = 100;
   const fmtDate = c => new Date(c).toLocaleString(undefined, { year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
   function renderHistory() {
-    const all = Store.all();
+    const all = scoped();
     const ao5 = Stats.rollingAo(all, 5, prefs.trim);
     const best = Stats.summary(all, prefs.trim).best;
     const q = $('search').value.trim().toLowerCase();
@@ -517,11 +563,11 @@
   function toCSV() {
     const q = s => '"' + String(s).replace(/"/g, '""') + '"';
     const lines = ['No,Time (s),Penalty,Result,Date,Scramble'];
-    Store.all().forEach((r, i) => lines.push([i + 1, (r.t / 1000).toFixed(3), r.p < 0 ? 'DNF' : r.p ? '+2' : '', q(fmtSolve(r)), new Date(r.c).toISOString(), q(r.s || '')].join(',')));
+    Store.all('all').forEach((r, i) => lines.push([i + 1, (r.t / 1000).toFixed(3), r.p < 0 ? 'DNF' : r.p ? '+2' : '', q(fmtSolve(r)), new Date(r.c).toISOString(), q(r.s || '')].join(',')));
     return lines.join('\r\n') + '\r\n';
   }
   async function exportCSV() {
-    if (!Store.all().length) { toast('There are no solves to export yet'); return; }
+    if (!Store.all('all').length) { toast('There are no solves to export yet'); return; }
     const csv = toCSV(), d = new Date();
     const name = `cube-solves-${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}.csv`;
     try {
@@ -573,7 +619,7 @@
     } catch (err) { msg.className = 'msg err'; msg.textContent = err.message || 'Could not read that file.'; }
   });
   async function clearAll() {
-    const all = Store.all();
+    const all = Store.all('all');
     if (!all.length) { toast('There are no records to clear'); return; }
     const ok = await modal({ title: 'Clear all records?', text: `This removes all ${all.length} solves and resets your statistics. Export a CSV first if you want a copy.`, ok: 'Clear everything' });
     if (!ok) return;
@@ -605,6 +651,7 @@
     const sum = Stats.summary(all, prefs.trim);
     renderTimerPage(all, sum);
     renderDrawer();
+    renderSessions();
     if (view === 'stats') renderStats();
     if (view === 'history') renderHistory();
     $('storeStatus').textContent = Store.status();

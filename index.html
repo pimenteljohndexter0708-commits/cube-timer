@@ -54,6 +54,7 @@
 
   <!-- TIMER -->
   <section id="view-timer" class="view" aria-label="Timer">
+    <button class="ses-line" id="sesLine" type="button" aria-haspopup="dialog"><span id="sesLineName">Session 1</span> <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
     <div class="scramble-bar">
       <p class="scramble" id="scramble" aria-live="polite">Generating…</p>
       <div class="scramble-tools">
@@ -78,6 +79,7 @@
         <div class="controls">
           <button class="btn ghost" id="btnReset" title="Reset timer (Esc)">Reset</button>
           <button class="btn ghost" id="btnSolves" title="All solves (S)" aria-expanded="false" aria-controls="drawer">All solves</button>
+          <button class="btn ghost" id="btnSession" title="Sessions (E)" aria-haspopup="dialog"><span id="btnSessionName">Session 1</span></button>
         </div>
       </div>
     </div>
@@ -155,7 +157,7 @@
 
   <!-- STATS -->
   <section id="view-stats" class="view" aria-label="Statistics" hidden>
-    <div class="page-head stack-head"><h1>Statistics</h1><p class="muted" id="statsNote"></p></div>
+    <div class="page-head stack-head"><h1>Statistics</h1><div class="seg scope-seg" role="group" aria-label="Which solves"><button type="button" data-scope="cur" class="on">This session</button><button type="button" data-scope="all">All sessions</button></div><p class="muted" id="statsNote"></p></div>
     <div id="statTiles"></div>
     <section class="chart-card">
       <div class="chart-head">
@@ -175,7 +177,7 @@
 
   <!-- HISTORY -->
   <section id="view-history" class="view" aria-label="History" hidden>
-    <div class="page-head"><h1>History</h1><p class="muted" id="histCount"></p></div>
+    <div class="page-head"><h1>History</h1><div class="seg scope-seg" role="group" aria-label="Which solves"><button type="button" data-scope="cur" class="on">This session</button><button type="button" data-scope="all">All sessions</button></div><p class="muted" id="histCount"></p></div>
     <div class="toolbar">
       <input class="input" id="search" type="search" placeholder="Search time, scramble or date" aria-label="Search solves">
       <select class="input" id="filterPen" aria-label="Filter by result">
@@ -257,6 +259,18 @@
 </aside>
 
 <div class="toast" id="toast" role="status" hidden><span id="toastText"></span><button class="btn ghost sm" id="toastAct" hidden>Undo</button></div>
+
+<div class="modal" id="sesModal" hidden>
+  <div class="dialog ses-dialog" role="dialog" aria-modal="true" aria-labelledby="sesTitle">
+    <h2 id="sesTitle">Sessions</h2>
+    <p class="muted ses-sub">Pick the session your next solves go into</p>
+    <ul class="ses-list" id="sesList"></ul>
+    <div class="ses-foot">
+      <button class="btn" id="sesNew" type="button">New session</button>
+      <button class="btn ghost" id="sesClose" type="button">Close</button>
+    </div>
+  </div>
+</div>
 
 <div class="modal" id="modal" hidden>
   <div class="dialog" role="alertdialog" aria-modal="true" aria-labelledby="modalTitle" aria-describedby="modalText">
