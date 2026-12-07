@@ -78,8 +78,7 @@
         <p class="hint" id="hint">Hold <kbd>Space</kbd> until the timer turns teal, then release to start</p>
         <div class="controls">
           <button class="btn ghost" id="btnReset" title="Reset timer (Esc)">Reset</button>
-          <button class="btn ghost" id="btnSolves" title="All solves (S)" aria-expanded="false" aria-controls="drawer">All solves</button>
-          <button class="btn ghost" id="btnSession" title="Sessions (E)" aria-haspopup="dialog"><span id="btnSessionName">Session 1</span></button>
+          <button class="btn ghost" id="btnSession" title="Sessions (E or S)" aria-haspopup="dialog"><span id="btnSessionName">Session 1</span></button>
         </div>
       </div>
     </div>
@@ -246,17 +245,6 @@
   </section>
 </main>
 
-<div class="drawer-scrim" id="drawerScrim" hidden></div>
-<aside class="drawer" id="drawer" tabindex="-1" aria-label="Recent solves" aria-hidden="true" inert>
-  <div class="drawer-head">
-    <div><h2>Solves</h2><p class="muted" id="drCount"></p></div>
-    <button class="btn ghost sm" id="drClose" aria-label="Close solves">Close</button>
-  </div>
-  <dl class="dr-sum" id="drSum"></dl>
-  <ol class="dr-list" id="drList"></ol>
-  <p class="empty" id="drEmpty" hidden>No solves yet</p>
-  <a class="btn wide" href="#history" id="drAll">Open full history</a>
-</aside>
 
 <div class="toast" id="toast" role="status" hidden><span id="toastText"></span><button class="btn ghost sm" id="toastAct" hidden>Undo</button></div>
 
@@ -264,7 +252,15 @@
   <div class="dialog ses-dialog" role="dialog" aria-modal="true" aria-labelledby="sesTitle">
     <h2 id="sesTitle">Sessions</h2>
     <p class="muted ses-sub">Pick the session your next solves go into</p>
-    <ul class="ses-list" id="sesList"></ul>
+    <div class="ses-body">
+      <ul class="ses-list" id="sesList"></ul>
+      <div class="ses-solves">
+        <p class="muted ses-count" id="drCount"></p>
+        <dl class="dr-sum" id="drSum"></dl>
+        <ol class="dr-list" id="drList"></ol>
+        <p class="empty" id="drEmpty" hidden>No solves yet</p>
+      </div>
+    </div>
     <div class="ses-foot">
       <button class="btn" id="sesNew" type="button">New session</button>
       <button class="btn ghost" id="sesClose" type="button">Close</button>

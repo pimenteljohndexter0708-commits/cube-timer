@@ -266,7 +266,7 @@
     if (e.key === 'Escape') { if (drawerOpen()) setDrawer(false); else resetTimer(); return; }
     if (T.state !== 'idle' || e.ctrlKey || e.metaKey) return;
     if (!e.altKey && (e.key === 'n' || e.key === 'N')) { newScramble(); return; }
-    if (!e.altKey && (e.key === 's' || e.key === 'S')) { setDrawer(!drawerOpen()); return; }
+    if (!e.altKey && (e.key === 's' || e.key === 'S')) { openSessions(); return; }
     if (!e.altKey && (e.key === 'e' || e.key === 'E')) { openSessions(); return; }
     if (e.altKey && lastId) {
       const r = Store.get(lastId); if (!r) return;
@@ -373,19 +373,11 @@
   });
 
   // ---------- Solves panel on the timer page ----------
-  const drawer = $('drawer');
-  const drawerOpen = () => drawer.classList.contains('open');
-  function setDrawer(open) {
-    if (open === drawerOpen()) return;
-    drawer.classList.toggle('open', open);
-    drawer.toggleAttribute('inert', !open);
-    drawer.setAttribute('aria-hidden', String(!open));
-    $('drawerScrim').hidden = !open;
-    $('btnSolves').setAttribute('aria-expanded', String(open));
-    if (open) { renderDrawer(); setTimeout(() => drawer.focus({ preventScroll: true }), 0); } else if (document.activeElement && drawer.contains(document.activeElement)) document.activeElement.blur();
-  }
+  // Solves now live in the sessions popup
+  function drawerOpen() { return false; }
+  function setDrawer() {}
   function renderDrawer() {
-    if (!drawerOpen()) return;
+    if ($('sesModal').hidden) return;
     const all = Store.all();
     const sum = Stats.summary(all, prefs.trim);
     const ao5 = Stats.rollingAo(all, 5, prefs.trim);
@@ -400,11 +392,6 @@
     }
     $('drList').innerHTML = rows.join('');
   }
-  $('btnSolves').addEventListener('click', e => { setDrawer(!drawerOpen()); e.currentTarget.blur(); });
-  $('drClose').onclick = () => setDrawer(false);
-  $('drawerScrim').addEventListener('pointerdown', () => setDrawer(false));
-  $('drAll').addEventListener('click', () => setDrawer(false));
-  window.FaceletDrawer = { open: drawerOpen, set: setDrawer };
 
   // ---------- Sessions ----------
   const sesModal = $('sesModal');
@@ -420,8 +407,9 @@
       </button>
       <button class="icon-btn ses-del" type="button" data-del="${esc(x.id)}" aria-label="Delete session ${x.n}" title="Delete session"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/></svg></button>
     </li>`).join('');
+    renderDrawer();
   }
-  function openSessions() { if (T.state !== 'idle') return; setDrawer(false); sesModal.hidden = false; renderSessions(); setTimeout(() => { const b = sesModal.querySelector('.ses-pick[aria-pressed="true"]'); b && b.focus({ preventScroll: true }); }, 0); }
+  function openSessions() { if (T.state !== 'idle') return; sesModal.hidden = false; renderSessions(); }
   function closeSessions() { sesModal.hidden = true; }
   $('btnSession').addEventListener('click', e => { e.currentTarget.blur(); openSessions(); });
   $('sesLine').addEventListener('click', e => { e.currentTarget.blur(); openSessions(); });
@@ -430,7 +418,7 @@
   $('sesNew').onclick = () => { const x = Store.sessions.create(); closeSessions(); toast('Started Session ' + x.n); };
   $('sesList').addEventListener('click', async e => {
     const pick = e.target.closest('.ses-pick'), del = e.target.closest('.ses-del');
-    if (pick) { Store.sessions.select(pick.dataset.id); closeSessions(); return; }
+    if (pick) { Store.sessions.select(pick.dataset.id); renderSessions(); return; }
     if (del) {
       const x = Store.sessions.list().find(y => y.id === del.dataset.del); if (!x) return;
       sesModal.hidden = true;
