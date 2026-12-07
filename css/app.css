@@ -586,3 +586,21 @@ body.site[data-view=home] .auth-out .btn { background: rgba(79, 210, 220, .14); 
   .ses-solves .dr-list li { grid-template-columns: 32px minmax(0, 1fr) 72px; }
   .ses-solves .dr-list .t { display: none; }
 }
+
+/* Dec 7c: polish pass */
+.strip .tile.avg { justify-content: center; }
+.ses-dialog h2, .auth-dialog h2 { font-weight: 600; }
+.ses-pick strong { font-weight: 600; }
+.ms-last b { font-weight: 600; }
+#view-prefs .msg:empty { display: none; }
+#view-stats .page-head { align-items: center; }
+#view-stats .page-head .muted { flex-basis: 100%; }
+/* History: show only the chosen penalty until the row is hovered or focused */
+@media (hover: hover) {
+  #histBody .pseg { background: transparent; border-color: transparent; transition: background-color .15s var(--ease), border-color .15s var(--ease); }
+  #histBody .pseg button:not(.on) { opacity: 0; transition: opacity .15s var(--ease); }
+  #histBody .pseg button.on { background: transparent; color: var(--ink2); }
+  #histBody tr:hover .pseg, #histBody tr:focus-within .pseg { background: var(--glass); border-color: var(--line); }
+  #histBody tr:hover .pseg button, #histBody tr:focus-within .pseg button { opacity: 1; }
+  #histBody tr:hover .pseg button.on, #histBody tr:focus-within .pseg button.on { background: var(--glass3); color: var(--ink); }
+}

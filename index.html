@@ -120,11 +120,11 @@
             <button class="btn ghost sm" id="btnView">Reset view</button>
           </div>
         </div>
-        <p class="note">Drag to turn the cube around. Click or tap a sticker to paint it with the selected color. Hold your cube with <b>white on top</b> and <b>green in front</b>.</p>
+        <p class="note">Drag to turn the cube around. Click or tap a sticker to paint it with the selected color. Hold your cube with <b>white on top</b> and <b>green in front</b></p>
       </div>
       <div class="side">
         <div class="card">
-          <h2>1. Enter your cube</h2>
+          <h2>Enter your cube</h2>
           <div class="palette" id="palette" role="radiogroup" aria-label="Paint color"></div>
           <svg class="net" id="netEdit" viewBox="0 0 240 180" role="img" aria-label="Editable cube net"></svg>
           <div class="row wrap">
@@ -140,7 +140,7 @@
           <button class="btn primary wide" id="btnSolve" disabled>Preparing solver…</button>
         </div>
         <div class="card" id="solCard" hidden>
-          <div class="sol-head"><h2>2. Solution</h2><span class="muted" id="solMeta"></span></div>
+          <div class="sol-head"><h2>Solution</h2><span class="muted" id="solMeta"></span></div>
           <ol class="moves" id="moves"></ol>
           <div class="row">
             <button class="btn sm" id="btnFirst" title="Back to start">Start</button>
@@ -156,7 +156,7 @@
 
   <!-- STATS -->
   <section id="view-stats" class="view" aria-label="Statistics" hidden>
-    <div class="page-head stack-head"><h1>Statistics</h1><div class="seg scope-seg" role="group" aria-label="Which solves"><button type="button" data-scope="cur" class="on">This session</button><button type="button" data-scope="all">All sessions</button></div><p class="muted" id="statsNote"></p></div>
+    <div class="page-head"><h1>Statistics</h1><div class="seg scope-seg" role="group" aria-label="Which solves"><button type="button" data-scope="cur" class="on">This session</button><button type="button" data-scope="all">All sessions</button></div><p class="muted" id="statsNote"></p></div>
     <div id="statTiles"></div>
     <section class="chart-card">
       <div class="chart-head">
@@ -237,7 +237,7 @@
           <li><kbd>Space</kbd> hold, release to start, press to stop</li>
           <li><kbd>Esc</kbd> reset the timer without saving</li>
           <li><kbd>N</kbd> new scramble</li>
-          <li><kbd>S</kbd> show or hide your solves</li>
+          <li><kbd>S</kbd> or <kbd>E</kbd> open sessions and their solves</li>
           <li><kbd>Alt</kbd> + <kbd>2</kbd> / <kbd>D</kbd> / <kbd>Z</kbd> toggle +2, toggle DNF, delete last solve</li>
         </ul>
       </div>

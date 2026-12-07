@@ -456,7 +456,7 @@
       </div>
       <dl class="facts">
         ${fact('Mean', fmtTime(s.mean, true))}
-        ${fact('Std. dev.', s.sd !== null ? (s.sd / 1000).toFixed(2) + ' s' : '–')}
+        ${fact('Std. dev.', s.sd !== null ? (s.sd / 1000).toFixed(2) : '–')}
         ${fact('Worst', fmtTime(s.worst))}
         ${fact('Solves', String(s.count))}
         ${fact('+2 / DNF', s.plus2 + ' / ' + s.dnf)}
